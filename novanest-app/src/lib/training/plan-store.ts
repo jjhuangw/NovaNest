@@ -76,6 +76,17 @@ async function latestPlanRow(userId: string, locale: Locale) {
   }
 }
 
+// 目前課表的版本（最新一筆的 id）；沒有 AI 課表時為 null。頁面回到前景時用來判斷課表是否在別處改過
+export async function latestPlanId(userId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: trainingPlans.id })
+    .from(trainingPlans)
+    .where(eq(trainingPlans.userId, userId))
+    .orderBy(desc(trainingPlans.createdAt))
+    .limit(1)
+  return row?.id ?? null
+}
+
 export async function savePlan(userId: string, plan: TrainingPlan, locale: Locale, model: string) {
   await db.insert(trainingPlans).values({ userId, plan, locale, model })
 }

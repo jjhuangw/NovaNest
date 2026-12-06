@@ -13,6 +13,7 @@ import { matchCatalog } from '@/lib/training/exercise-catalog'
 import { getGuides, guideKey } from '@/lib/training/exercise-guide'
 import { translatePlanAction } from './actions'
 import ExerciseGuide from './exercise-guide'
+import PlanSync from './plan-sync'
 import SwapField from './swap-field'
 import TranslateButton from './translate-button'
 
@@ -50,6 +51,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
 
   return (
     <div>
+      <PlanSync planId={active.id} />
       <section className="bg-stone">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Training plan</p>

@@ -28,6 +28,7 @@ import ExerciseMuscles from './exercise-muscles'
 import MuscleMap from './muscle-map'
 import { RestButton, RestTimerProvider } from './rest-timer'
 import StoryShare, { type StoryCard } from './story-share'
+import PlanSync from '../plan-sync'
 import SwapField from '../swap-field'
 
 export const instant = false
@@ -103,6 +104,7 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
 
   return (
     <div>
+      <PlanSync planId={active.id} />
       <section className="bg-stone">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Training log</p>

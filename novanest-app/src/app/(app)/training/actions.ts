@@ -7,7 +7,7 @@ import { limitMessage } from '@/lib/ai/limit-message'
 import { getSession } from '@/lib/auth/session'
 import { getI18n, getLocale } from '@/lib/i18n/server'
 import { generateGuide, getGuides, guideKey, type ExerciseGuide } from '@/lib/training/exercise-guide'
-import { getActivePlan, saveEditedPlan } from '@/lib/training/plan-store'
+import { getActivePlan, saveEditedPlan, latestPlanId } from '@/lib/training/plan-store'
 import { isDayKey } from '@/lib/training/plan'
 import { trainingPlanSchema } from '@/lib/training/plan-schema'
 import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
@@ -100,3 +100,10 @@ export async function replaceExerciseAction(input: { day: string; exerciseIndex:
 
 // 課表上動作名稱的長度上限（同 plan-schema.ts）
 const MAX_PLAN_NAME = 80
+
+// 課表頁與紀錄頁回到前景時呼叫：回傳目前課表的版本，和畫面上的不同就重新載入（見 plan-sync.tsx）
+export async function planVersionAction(): Promise<string | null> {
+  const session = await getSession()
+  if (!session) return null
+  return latestPlanId(session.userId)
+}
