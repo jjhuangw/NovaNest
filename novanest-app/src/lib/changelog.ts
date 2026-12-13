@@ -12,6 +12,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-13',
+    announce: true,
+    items: {
+      'zh-TW': ['新增訓練消耗熱量估算：儲存訓練紀錄後會顯示這次訓練大約消耗多少大卡，也會出現在打卡圖與「訓練趨勢」的每週圖表'],
+      en: ['Estimated calories burned: after saving a workout you’ll see roughly how many kcal it burned, also shown on your share card and as a weekly chart in Training trends'],
+    },
+  },
+  {
     version: '1.8.0',
     date: '2026-11-22',
     announce: false,

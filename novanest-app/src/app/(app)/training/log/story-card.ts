@@ -7,6 +7,8 @@ export interface StoryCard {
   completedSets: number
   plannedSets: number
   volumeKg: number
+  // 估計消耗熱量（kcal）；沒有體重或紀錄時為 null
+  kcal: number | null
   exercises: { name: string; sets: number; best: string | null }[]
   name: string
 }
@@ -15,6 +17,7 @@ export interface CardText {
   completion: string
   sets: string
   volume: string
+  calories: string
   setCount: (n: number) => string
   more: (n: number) => string
   done: string
@@ -159,19 +162,21 @@ export function drawStory(
 
   if (options.showStats) {
     y += 100
-    const colW = (W - PAD * 2) / 2
     const stats = [
       [text.sets, `${card.completedSets} / ${card.plannedSets}`],
       [text.volume, card.volumeKg > 0 ? `${Math.round(card.volumeKg).toLocaleString('en-US')} kg` : '—'],
+      ...(card.kcal ? [[text.calories, `${card.kcal.toLocaleString('en-US')} kcal`]] : []),
     ]
+    const colW = (W - PAD * 2) / stats.length
     stats.forEach(([label, value], i) => {
       const x = PAD + colW * i
       ctx.fillStyle = c.muted
       ctx.font = font(600, 34)
       ctx.fillText(label, x, y)
       ctx.fillStyle = c.fg
-      ctx.font = font(800, 64)
-      ctx.fillText(value, x, y + 78)
+      // 三欄時字小一點，避免「12,345 kg」超出欄寬
+      ctx.font = font(800, stats.length > 2 ? 52 : 64)
+      ctx.fillText(ellipsize(ctx, value, colW - 24), x, y + 78)
     })
     y += 78
   }

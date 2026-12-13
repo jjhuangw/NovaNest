@@ -2,8 +2,10 @@ import 'server-only'
 import { and, asc, between, eq } from 'drizzle-orm'
 import { db } from '@/lib/db/client'
 import { setLogs, workoutLogs } from '@/lib/db/schema'
+import { getBodyData } from '@/lib/user/profile'
+import { estimateWorkoutCalories, type CalorieSet } from './calories'
 import { computeCompletion } from './completion'
-import { addDays, weekStart } from './dates'
+import { addDays, dayKeyOf, weekStart } from './dates'
 import { getFirstLogDate, getLoggedDays } from './logs'
 import { getActivePlan } from './plan-store'
 
@@ -14,6 +16,8 @@ export interface WeekPoint {
   // 週一的日期
   week: string
   volumeKg: number
+  // 估計消耗熱量（kcal），以目前的體重與課表的休息時間計算
+  kcal: number
   // 0–1；這週還沒開始追蹤或沒有訓練日時為 null
   rate: number | null
   completedSets: number
@@ -48,22 +52,32 @@ export async function getTrainingTrends(userId: string, weeks: TrendWeeks, today
   const from = addDays(thisWeek, -7 * (weeks - 1))
   const to = addDays(thisWeek, 6)
 
-  const [{ plan }, sets, logged, firstLogDate] = await Promise.all([
+  const [{ plan }, sets, logged, firstLogDate, body] = await Promise.all([
     getActivePlan(userId),
     db
-      .select({ date: workoutLogs.date, name: setLogs.exerciseName, weightKg: setLogs.weightKg, reps: setLogs.reps })
+      .select({
+        date: workoutLogs.date,
+        exerciseIndex: setLogs.exerciseIndex,
+        name: setLogs.exerciseName,
+        weightKg: setLogs.weightKg,
+        reps: setLogs.reps,
+      })
       .from(setLogs)
       .innerJoin(workoutLogs, eq(setLogs.workoutLogId, workoutLogs.id))
       .where(and(eq(workoutLogs.userId, userId), between(workoutLogs.date, from, to)))
-      .orderBy(asc(workoutLogs.date)),
+      .orderBy(asc(workoutLogs.date), asc(setLogs.exerciseIndex), asc(setLogs.setNumber)),
     getLoggedDays(userId, from, to),
     getFirstLogDate(userId),
+    getBodyData(userId),
   ])
 
   const trackingStart = firstLogDate ?? today
   const volumeByWeek = new Map<string, number>()
   const byExercise = new Map<string, Map<string, { weight: number; reps: number }[]>>()
+  const setsByDate = new Map<string, CalorieSet[]>()
   for (const s of sets) {
+    if (!setsByDate.has(s.date)) setsByDate.set(s.date, [])
+    setsByDate.get(s.date)!.push({ exerciseIndex: s.exerciseIndex, reps: s.reps })
     const weight = s.weightKg === null ? 0 : Number(s.weightKg)
     const week = weekStart(s.date)
     volumeByWeek.set(week, (volumeByWeek.get(week) ?? 0) + weight * s.reps)
@@ -73,11 +87,20 @@ export async function getTrainingTrends(userId: string, weeks: TrendWeeks, today
     days.get(s.date)!.push({ weight, reps: s.reps })
   }
 
+  // 每次訓練的估計消耗，加總到該週。過去的紀錄也用目前的體重與課表估算
+  const bodyWeight = body.weightKg ?? plan.currentWeightKg
+  const kcalByWeek = new Map<string, number>()
+  for (const [date, daySets] of setsByDate) {
+    const exercises = plan.days.find((d) => d.day === dayKeyOf(date))?.exercises ?? []
+    const estimate = estimateWorkoutCalories(daySets, exercises, bodyWeight)
+    if (estimate) kcalByWeek.set(weekStart(date), (kcalByWeek.get(weekStart(date)) ?? 0) + estimate.kcal)
+  }
+
   const weekPoints: WeekPoint[] = Array.from({ length: weeks }, (_, i) => {
     const week = addDays(from, i * 7)
     // 達成率以目前的課表計算；過去的日子若有紀錄，用當時存下的計畫組數
     const c = computeCompletion(plan, { from: week, to: addDays(week, 6) }, trackingStart, today, logged)
-    return { week, volumeKg: Math.round(volumeByWeek.get(week) ?? 0), rate: c.rate, completedSets: c.completedSets, plannedSets: c.plannedSets }
+    return { week, volumeKg: Math.round(volumeByWeek.get(week) ?? 0), kcal: kcalByWeek.get(week) ?? 0, rate: c.rate, completedSets: c.completedSets, plannedSets: c.plannedSets }
   })
 
   // 只有填了重量的動作才能看出重量進步；依訓練次數多到少排列

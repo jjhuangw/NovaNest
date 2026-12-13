@@ -16,7 +16,8 @@ import {
 import { getFirstLogDate, getLoggedDays, getSetCounts, getWorkoutLog, type LoggedSet } from '@/lib/training/logs'
 import { computeMuscleVolume } from '@/lib/training/muscles'
 import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
-import { getGender } from '@/lib/user/profile'
+import { getBodyData } from '@/lib/user/profile'
+import { estimateWorkoutCalories } from '@/lib/training/calories'
 import { DAY_KEYS } from '@/lib/training/plan'
 import { getActivePlan, pastPlanNames } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
@@ -46,7 +47,7 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
   // 所有查詢一次送出，並同時確認登入狀態
   const {
     session,
-    data: [active, logged, log, firstLogDate, weekSetCounts, gender, { locale, t }, formerNames],
+    data: [active, logged, log, firstLogDate, weekSetCounts, body, { locale, t }, formerNames],
   } = await loadForUser((userId) =>
     Promise.all([
       getActivePlan(userId),
@@ -54,7 +55,7 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
       getWorkoutLog(userId, date),
       getFirstLogDate(userId),
       getSetCounts(userId, week.from, week.to),
-      getGender(userId),
+      getBodyData(userId),
       getI18n(),
       pastPlanNames(userId, dayKeyOf(date)),
     ]),
@@ -71,6 +72,10 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
   const dayStats = monthStats.days.find((d) => d.date === date)!
   const muscleVolumes = computeMuscleVolume(plan, weekStats.days, weekSetCounts)
   const completed = t.log.completed(dayStats.completedSets, dayStats.plannedSets)
+  const gender = body.gender
+  // 體重：最新的身體數據或體態照片，沒有時用課表上的體重
+  const weightKg = body.weightKg ?? plan.currentWeightKg
+  const calories = log ? estimateWorkoutCalories(log.sets, day.exercises, weightKg) : null
 
   // 有儲存過的組才能打卡；圖片內容以已儲存的紀錄為準
   const storyCard: StoryCard | null =
@@ -82,6 +87,7 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
           completedSets: dayStats.completedSets,
           plannedSets: dayStats.plannedSets,
           volumeKg: log.sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * s.reps, 0),
+          kcal: calories?.kcal ?? null,
           exercises: groupSets(log.sets).map((sets) => ({
             name: text.exercise(sets[0].exerciseName),
             sets: sets.length,
@@ -216,6 +222,15 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
                   {completed.after}
                   <span className="font-bold">{formatRate(dayStats.rate)}</span>
                 </p>
+                {calories && (
+                  <div className="mt-2 text-sm">
+                    <p>{t.log.calories(calories.kcal, calories.minutes)}</p>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-muted underline-offset-4 hover:underline">{t.log.caloriesHowLabel}</summary>
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">{t.log.caloriesHow(String(Number(weightKg.toFixed(1))))}</p>
+                    </details>
+                  </div>
+                )}
 
                 <ol className="mt-6 space-y-8">
                   {day.exercises.map((e, i) => (

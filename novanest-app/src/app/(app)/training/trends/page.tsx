@@ -83,6 +83,25 @@ export default async function TrendsPage(props: PageProps<'/training/trends'>) {
             </section>
 
             <section>
+              <h2 className="text-xl font-bold">{tt.caloriesTitle}</h2>
+              <p className="mt-1 text-sm text-muted">{tt.caloriesHint}</p>
+              <div className="mt-4">
+                <ColumnChart
+                  title={tt.caloriesTitle}
+                  unit="kcal"
+                  tableCaption={tt.viewData}
+                  columns={[tt.week, tt.caloriesTitle]}
+                  points={trends.weeks.map((w) => ({
+                    key: w.week,
+                    label: formatDate(w.week),
+                    value: w.kcal,
+                    note: w.week === thisWeek ? tt.thisWeek : undefined,
+                  }))}
+                />
+              </div>
+            </section>
+
+            <section>
               <h2 className="text-xl font-bold">{tt.completionTitle}</h2>
               <p className="mt-1 text-sm text-muted">{tt.completionHint}</p>
               <div className="mt-4">
