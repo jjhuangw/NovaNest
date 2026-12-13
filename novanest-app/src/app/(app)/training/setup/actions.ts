@@ -1,14 +1,11 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { checkAiLimit } from '@/lib/ai/limits'
 import { getSession, type Session } from '@/lib/auth/session'
-import { getLocale } from '@/lib/i18n/server'
 import { todayISO } from '@/lib/training/dates'
-import { generatePlan, PLAN_MODEL } from '@/lib/training/generate'
-import { savePlan } from '@/lib/training/plan-store'
+import { generateAndSavePlan } from '@/lib/training/plan-generation'
 import { CURRENT_SHAPES, findShape, questionnaireSchema, TARGET_SHAPES } from '@/lib/training/questionnaire'
-import { getQuestionnaire, saveQuestionnaire } from '@/lib/training/questionnaire-store'
+import { saveQuestionnaire } from '@/lib/training/questionnaire-store'
 import { BODY_LIMITS, getBodyData, isGender, saveBodyData, setGender } from '@/lib/user/profile'
 
 export interface SetupPayload {
@@ -79,32 +76,11 @@ export async function generatePlanAction() {
 
 // 依已存的問卷產生課表，回傳接下來要去的網址
 async function generateFor(session: Session): Promise<string> {
-  const userId = session.userId
-  const [saved, body, locale] = await Promise.all([getQuestionnaire(userId), getBodyData(userId), getLocale()])
-  if (!saved || !body.gender || body.heightCm === null || body.weightKg === null) return '/training/setup?edit=1'
-
-  const limit = await checkAiLimit(session, 'plan')
-  if (!limit.ok) return `/training/setup?error=limit_${limit.reason}${limit.plan === 'free' ? '&plan=free' : ''}`
-
-  const thisYear = Number(todayISO().slice(0, 4))
-  const result = await generatePlan(
-    userId,
-    saved.answers,
-    {
-      gender: body.gender,
-      heightCm: body.heightCm,
-      weightKg: body.weightKg,
-      age: body.birthYear === null ? null : thisYear - body.birthYear,
-    },
-    locale,
-  )
-  if (!result.ok) return `/training/setup?error=${result.reason}`
-
-  try {
-    await savePlan(userId, result.plan, locale, PLAN_MODEL)
-  } catch (e) {
-    console.error('Saving generated plan failed', e)
-    return '/training/setup?error=failed'
+  const result = await generateAndSavePlan(session)
+  if (result.ok) return `/training?generated=${Date.now()}`
+  if (result.reason === 'incomplete') return '/training/setup?edit=1'
+  if (result.reason === 'limit') {
+    return `/training/setup?error=limit_${result.limit.reason}${result.limit.plan === 'free' ? '&plan=free' : ''}`
   }
-  return `/training?generated=${Date.now()}`
+  return `/training/setup?error=${result.reason}`
 }

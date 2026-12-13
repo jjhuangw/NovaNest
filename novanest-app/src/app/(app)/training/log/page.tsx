@@ -16,6 +16,7 @@ import {
 import { getFirstLogDate, getLoggedDays, getSetCounts, getWorkoutLog, type LoggedSet } from '@/lib/training/logs'
 import { computeMuscleVolume } from '@/lib/training/muscles'
 import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
+import { matchLoggedExercises } from '@/lib/training/exercise-match'
 import { getBodyData } from '@/lib/user/profile'
 import { estimateWorkoutCalories } from '@/lib/training/calories'
 import { DAY_KEYS } from '@/lib/training/plan'
@@ -97,16 +98,23 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
         }
       : null
 
+  // 已記錄的各組對應到課表的哪個動作：先比名稱，課表調整順序或重新產生後才不會把別的動作的重量放錯位置
+  const matched = log ? matchLoggedExercises(day.exercises, log.sets) : new Map<number, number>()
+
   // 當天換成其他動作時，各組記在替代動作的名稱下
   // 紀錄裡的名稱是課表在同一個位置用過的舊動作（之後在課表頁永久替換了）時，不算當天換動作，
   // 否則替換前記錄的那幾天會把舊動作當成換動作的預設值；再次儲存時就記在目前課表的動作下
   const swappedName = (exerciseIndex: number, planned: string) => {
-    const name = log?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.exerciseName !== planned)?.exerciseName
-    return name && !formerNames.has(`${exerciseIndex}|${normalizeExerciseName(name)}`) ? name : ''
+    const at = matched.get(exerciseIndex)
+    const name = at === undefined ? undefined : log?.sets.find((s) => s.exerciseIndex === at)?.exerciseName
+    if (!name || normalizeExerciseName(name) === normalizeExerciseName(planned)) return ''
+    return formerNames.has(`${at}|${normalizeExerciseName(name)}`) ? '' : name
   }
 
-  const setValue = (exerciseIndex: number, setNumber: number) =>
-    log?.sets.find((s) => s.exerciseIndex === exerciseIndex && s.setNumber === setNumber)
+  const setValue = (exerciseIndex: number, setNumber: number) => {
+    const at = matched.get(exerciseIndex)
+    return at === undefined ? undefined : log?.sets.find((s) => s.exerciseIndex === at && s.setNumber === setNumber)
+  }
 
   return (
     <div>

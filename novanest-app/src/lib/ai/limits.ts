@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { and, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/lib/db/client'
 import { aiUsage, appSettings } from '@/lib/db/schema'
@@ -217,6 +217,44 @@ export async function getUsageCounts(userId: string): Promise<Record<LimitGroup,
   return Object.fromEntries(
     LIMIT_GROUPS.map((g) => [g, { day: Number(row?.[`${g}_day`] ?? 0), month: Number(row?.[`${g}_month`] ?? 0) }]),
   ) as Record<LimitGroup, Record<Period, number>>
+}
+
+// 某個功能最近 30 天每次使用的時間（由舊到新），用來顯示還能用幾次、用完時什麼時候可以再用。
+// 不必先知道使用者的方案，可以和登入檢查同時查詢；再用 allowanceStatus 依方案計算
+export async function getUsageTimes(userId: string, group: LimitGroup): Promise<Date[]> {
+  const rows = await db
+    .select({ createdAt: aiUsage.createdAt })
+    .from(aiUsage)
+    .where(and(eq(aiUsage.userId, userId), inArray(aiUsage.feature, GROUP_FEATURES[group]), gte(aiUsage.createdAt, windowStart('month'))))
+    .orderBy(asc(aiUsage.createdAt))
+  return rows.map((r) => r.createdAt)
+}
+
+export interface AllowanceStatus {
+  limit: number
+  period: Period
+  used: number
+  remaining: number
+  // 管理員不受個人上限限制（仍受短時間與全站上限保護）
+  unlimited: boolean
+  // 用完時下一次可以使用的時間；上限為 0 時為 null
+  nextAt: Date | null
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// 依方案計算某個功能的個人額度：已用幾次、還剩幾次、用完時何時可以再用（與 checkAiLimit 的個人上限一致）
+export function allowanceStatus(limits: AiLimits, session: Session, group: LimitGroup, times: Date[]): AllowanceStatus {
+  const { count, period } = limits.tiers[session.plan][group]
+  const start = windowStart(period).getTime()
+  const inWindow = times.filter((t) => t.getTime() >= start)
+  const used = inWindow.length
+  let nextAt: Date | null = null
+  if (count > 0 && used >= count) {
+    // 每天：明天 0 點；最近 30 天：讓次數降到上限以下的那一筆滿 30 天時
+    nextAt = period === 'day' ? new Date(taipeiDayStart().getTime() + DAY_MS) : new Date(inWindow[used - count].getTime() + 30 * DAY_MS)
+  }
+  return { limit: count, period, used, remaining: Math.max(0, count - used), unlimited: session.role === 'admin', nextAt }
 }
 
 // 後台顯示今天全站用了多少

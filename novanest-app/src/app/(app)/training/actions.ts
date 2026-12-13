@@ -12,6 +12,8 @@ import { isDayKey } from '@/lib/training/plan'
 import { trainingPlanSchema } from '@/lib/training/plan-schema'
 import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
 import { translatePlan } from '@/lib/training/plan-translation'
+import { REVISION_NOTE_MAX } from '@/lib/training/generate'
+import { generateAndSavePlan } from '@/lib/training/plan-generation'
 
 // 把目前的 AI 課表翻成使用者目前的語系；翻譯會存起來，之後切換語言直接使用
 export async function translatePlanAction() {
@@ -27,6 +29,34 @@ export async function translatePlanAction() {
   if (!result.ok) redirect(`/training?translate=${result.reason}`)
   revalidatePath('/', 'layout')
   redirect('/training')
+}
+
+export type RegenerateState = { error: string } | null
+
+// 課表頁的「產生新的課表」：不用重填問卷，沿用已存的答案與最新的身體資料，
+// 附上目前的課表（包含自己換過的動作）與這次想調整的地方，讓教練排下一個訓練週期。
+// 成功時回到課表頁顯示新課表；失敗時留在原處顯示原因，已輸入的文字不會不見
+export async function regeneratePlanAction(_prev: RegenerateState, formData: FormData): Promise<RegenerateState> {
+  const session = await getSession()
+  if (!session) redirect('/login')
+  const [active, { t }] = await Promise.all([getActivePlan(session.userId), getI18n()])
+  const raw = formData.get('note')
+  const note = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, REVISION_NOTE_MAX) || null : null
+
+  const result = await generateAndSavePlan(session, active.generated ? { current: active.plan, note } : undefined)
+  if (result.ok) {
+    // 課表、紀錄、飲食目標都依目前的課表顯示
+    revalidatePath('/', 'layout')
+    redirect(`/training?generated=${Date.now()}`)
+  }
+  if (result.reason === 'incomplete') redirect('/training/setup?edit=1')
+  const errors = t.training.regenerate.errors
+  if (result.reason === 'limit') {
+    const { reason, plan } = result.limit
+    const personal = reason === 'daily' || reason === 'monthly'
+    return { error: `${errors[`limit_${reason}`]}${personal && plan === 'free' ? t.aiLimit.upgrade : ''}` }
+  }
+  return { error: errors[result.reason] }
 }
 
 export type GuideActionResult = { ok: true; guide: ExerciseGuide } | { ok: false; error: string }

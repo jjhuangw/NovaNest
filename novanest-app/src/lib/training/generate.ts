@@ -98,6 +98,30 @@ export function describeTrainee(answers: Questionnaire, profile: PlanProfile, lo
   ].join('\n')
 }
 
+// 在課表頁換一份新的課表（問卷答案不變）：目前的課表（包含學員自己換過的動作）與這次想調整的地方
+export interface PlanRevision {
+  current: TrainingPlan
+  note: string | null
+}
+
+// 「這次想調整的地方」的長度上限
+export const REVISION_NOTE_MAX = 200
+
+// 換一份新的課表時，接在學員資料後面（規則見 system prompt 的「八、換一份新的課表」）
+export function describeRevision({ current, note }: PlanRevision): string {
+  const days = getMessages('zh-TW').days
+  const lines = [
+    '目前的課表（學員正在使用的版本）',
+    ...current.days.map((d) =>
+      d.exercises.length === 0
+        ? `- ${days[d.day]}：休息`
+        : `- ${days[d.day]} ${d.title}：${d.exercises.map((e) => `${e.name} ${e.sets}×${e.reps}${e.perSide ? '（單側）' : ''}`).join('、')}`,
+    ),
+  ]
+  if (note) lines.push('', `這次想調整的地方：${note}`)
+  return lines.join('\n')
+}
+
 export type GenerateResult = { ok: true; plan: TrainingPlan } | { ok: false; reason: 'unconfigured' | 'failed' }
 
 export function isGeneratorConfigured() {
@@ -111,6 +135,7 @@ export async function generatePlan(
   answers: Questionnaire,
   profile: PlanProfile,
   locale: Locale,
+  revision?: PlanRevision,
 ): Promise<GenerateResult> {
   if (!isGeneratorConfigured()) return { ok: false, reason: 'unconfigured' }
   client ??= new Anthropic()
@@ -127,7 +152,12 @@ export async function generatePlan(
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         system: TRAINER_SYSTEM_PROMPT,
-        messages: [{ role: 'user', content: describeTrainee(answers, profile, locale) }],
+        messages: [
+          {
+            role: 'user',
+            content: [describeTrainee(answers, profile, locale), ...(revision ? [describeRevision(revision)] : [])].join('\n\n'),
+          },
+        ],
       },
       // 在 Vercel 的 300 秒上限前結束，才能回傳錯誤訊息而不是直接被中斷
       { timeout: 280_000, maxRetries: 0 },

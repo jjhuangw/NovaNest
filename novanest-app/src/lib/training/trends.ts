@@ -77,7 +77,7 @@ export async function getTrainingTrends(userId: string, weeks: TrendWeeks, today
   const setsByDate = new Map<string, CalorieSet[]>()
   for (const s of sets) {
     if (!setsByDate.has(s.date)) setsByDate.set(s.date, [])
-    setsByDate.get(s.date)!.push({ exerciseIndex: s.exerciseIndex, reps: s.reps })
+    setsByDate.get(s.date)!.push({ exerciseIndex: s.exerciseIndex, exerciseName: s.name, reps: s.reps })
     const weight = s.weightKg === null ? 0 : Number(s.weightKg)
     const week = weekStart(s.date)
     volumeByWeek.set(week, (volumeByWeek.get(week) ?? 0) + weight * s.reps)

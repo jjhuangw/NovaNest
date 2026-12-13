@@ -130,6 +130,42 @@ const en: Messages = {
     generatedOn: (date) => `Built by your AI trainer from your answers · ${date}`,
     generatedToast: 'Your plan is ready',
     redo: 'Edit answers or rebuild',
+    regenerate: {
+      title: 'Get a new plan',
+      desc: 'No need to fill in the questionnaire again. Your AI trainer reuses your answers and latest weight to build your next training block: main lifts stay so you keep progressing, and some accessory exercises change to give your muscles a new stimulus.',
+      jump: 'Get a new plan',
+      uses: 'What your trainer will use',
+      goal: 'Goal',
+      schedule: 'Schedule',
+      venue: 'Where',
+      weight: 'Weight',
+      weighedOn: (date) => ` (logged ${date})`,
+      updateWeight: 'Update weight',
+      editAnswers: 'Changing your goal, days or equipment? Edit your answers',
+      noteLabel: 'Anything to change this time? (optional)',
+      notePlaceholder: 'e.g. more glutes and legs, 45 minutes max, no lunges',
+      replaces: 'The new plan replaces your current one. Your past workout logs stay.',
+      keepsSwaps: 'Exercises you swapped on the plan page are kept where possible.',
+      remaining: (left, limit, period) => `${period}: ${left} of ${limit} plan generations left.`,
+      unlimited: 'Admins aren’t limited per user.',
+      usedUp: (limit, period, next) =>
+        limit === 0
+          ? 'Your plan doesn’t include plan generation.'
+          : period === 'day'
+            ? `You’ve used today’s plan generations (${limit} per day). You can generate again tomorrow.`
+            : `You’ve used your plan generations for the last 30 days (${limit} per 30 days). You can generate again after ${next}.`,
+      confirm: 'Generate a new plan? It replaces your current plan. Your past workout logs stay.',
+      button: 'Generate new plan',
+      pending: 'Building your plan… (about 1–2 minutes)',
+      errors: {
+        unconfigured: 'The AI trainer isn’t set up yet (ANTHROPIC_API_KEY is missing), so a new plan can’t be generated right now.',
+        failed: 'Couldn’t build the plan. Your current plan hasn’t changed. Please try again in a moment.',
+        limit_daily: 'You’ve reached today’s limit for generating plans. Try again tomorrow.',
+        limit_monthly: 'You’ve reached your plan generations for the last 30 days. Try again later.',
+        limit_burst: 'Too many AI requests in a short time. Please try again in a few minutes.',
+        limit_global: 'NovaNest has reached today’s AI limit. Try again tomorrow.',
+      },
+    },
     timeline: 'Timeline',
     safety: 'Safety notes',
     substitute: (name) => `Swap: ${name}`,

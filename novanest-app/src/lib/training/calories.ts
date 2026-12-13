@@ -4,6 +4,7 @@
 // MET 取自 Compendium of Physical Activities：重量訓練（多個動作、8–15 下、不同重量）3.5；
 // 課表上以分鐘計的有氧（例如「20 分鐘」）以中等強度有氧 7.0 計算，記錄的次數視為分鐘數。
 // 包含這段時間的基礎代謝，所以不要再加到飲食目標上（飲食目標的活動係數已經算進訓練日的活動量）。
+import { normalizeExerciseName } from './exercise-catalog'
 import type { Exercise } from './plan'
 
 export const STRENGTH_MET = 3.5
@@ -17,6 +18,8 @@ const DEFAULT_REST_SECONDS = 90
 
 export interface CalorieSet {
   exerciseIndex: number
+  // 記錄時的動作名稱，用來對應課表上的動作（課表調整順序或重新產生後位置可能不同）
+  exerciseName?: string
   reps: number
 }
 
@@ -29,13 +32,14 @@ export function isCardio(exercise: Pick<Exercise, 'reps'> | undefined): boolean 
   return Boolean(exercise && /分鐘|min/i.test(exercise.reps))
 }
 
-// exercises：記錄那天在課表上的動作（以位置對應）；weightKg：使用者的體重
+// exercises：課表上那天的動作（先以名稱對應，對不到時以位置對應）；weightKg：使用者的體重
 export function estimateWorkoutCalories(sets: CalorieSet[], exercises: Exercise[], weightKg: number): CalorieEstimate | null {
   if (sets.length === 0 || !(weightKg > 0)) return null
   let seconds = 0
   let metSeconds = 0
+  const byName = new Map(exercises.map((e) => [normalizeExerciseName(e.name), e]))
   sets.forEach((s, i) => {
-    const exercise = exercises[s.exerciseIndex]
+    const exercise = (s.exerciseName && byName.get(normalizeExerciseName(s.exerciseName))) || exercises[s.exerciseIndex]
     if (isCardio(exercise)) {
       const sec = Math.min(s.reps, 180) * 60
       seconds += sec

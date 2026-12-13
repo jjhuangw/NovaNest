@@ -1,23 +1,30 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
-import { loadForUser } from '@/lib/auth/session'
+import { allowanceStatus, getAiLimits, getUsageTimes, type AllowanceStatus } from '@/lib/ai/limits'
+import { loadForUser, type Session } from '@/lib/auth/session'
 import { getQuestionnaire } from '@/lib/training/questionnaire-store'
 import { SavedToast } from '@/components/form-feedback'
 import { DAY_KEYS, formatDuration, isDayKey, type DietAdvice } from '@/lib/training/plan'
+import { REVISION_NOTE_MAX } from '@/lib/training/generate'
+import type { Questionnaire } from '@/lib/training/questionnaire'
+import { getBodyData, type BodyData } from '@/lib/user/profile'
 import type { Messages } from '@/lib/i18n/messages'
 import { getActivePlan } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
 import { getI18n } from '@/lib/i18n/server'
-import { formatDate, isoDateOf, todayKey } from '@/lib/training/dates'
+import { formatDate, formatDateTime, isoDateOf, todayKey } from '@/lib/training/dates'
 import { matchCatalog } from '@/lib/training/exercise-catalog'
 import { getGuides, guideKey } from '@/lib/training/exercise-guide'
 import { translatePlanAction } from './actions'
 import ExerciseGuide from './exercise-guide'
 import PlanSync from './plan-sync'
+import RegeneratePlan, { type RegenerateFact } from './regenerate-plan'
 import SwapField from './swap-field'
 import TranslateButton from './translate-button'
 
 export const instant = false
+// 「產生新的課表」在這個頁面執行，產生課表約需 1–2 分鐘
+export const maxDuration = 300
 
 export default async function TrainingPage(props: PageProps<'/training'>) {
   const { day, generated, translate, plan: planParam } = await props.searchParams
@@ -26,7 +33,8 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
   const today = todayKey()
   const selected = isDayKey(day) ? day : today
   const {
-    data: [{ locale, t }, questionnaire, active, guides],
+    session,
+    data: [{ locale, t }, questionnaire, active, guides, body, limits, planUses],
   } = await loadForUser((userId) =>
     Promise.all([
       getI18n(),
@@ -36,6 +44,10 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
       Promise.all([getActivePlan(userId), getI18n()]).then(([a, { locale }]) =>
         getGuides(a.plan.days.find((d) => d.day === selected)?.exercises.map((e) => e.name) ?? [], locale),
       ),
+      // 「產生新的課表」要顯示的體重與剩餘次數
+      getBodyData(userId),
+      getAiLimits(),
+      getUsageTimes(userId, 'plan'),
     ]),
   )
   const { plan } = active
@@ -48,6 +60,11 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
       : null
   const current = plan.days.find((d) => d.day === selected)!
   const isRest = current.exercises.length === 0
+  // 有 AI 課表也存過問卷時，可以不重填問卷直接產生新的課表
+  const regenerate =
+    active.generated && questionnaire
+      ? regenerateProps(questionnaire.answers, body, allowanceStatus(limits, session, 'plan', planUses), session, t)
+      : null
 
   return (
     <div>
@@ -64,6 +81,14 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
           <p className="mt-4 max-w-xl text-base">{text.goal}</p>
           <p className="mt-2 text-xs text-muted">
             {active.createdAt ? t.training.generatedOn(formatDate(isoDateOf(active.createdAt))) : t.training.sampleNotice}
+            {regenerate && (
+              <>
+                {' · '}
+                <a href="#new-plan" className="font-semibold text-foreground underline underline-offset-4">
+                  {t.training.regenerate.jump}
+                </a>
+              </>
+            )}
           </p>
           <dl className="mt-8 grid max-w-2xl grid-cols-2 gap-6 sm:grid-cols-4">
             <Stat label={t.training.currentWeight} value={`${plan.currentWeightKg} kg`} />
@@ -253,15 +278,43 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
             </ul>
             <p className="mt-4 text-xs text-muted">{t.training.weeklyTrackingNote}</p>
           </div>
-          {active.generated && (
+          {active.generated && !regenerate && (
             <Link href="/training/setup" className="mt-8 inline-block text-sm font-semibold underline underline-offset-4">
               {t.training.redo}
             </Link>
           )}
         </div>
       </section>
+
+      {regenerate && <RegeneratePlan {...regenerate} noteMax={REVISION_NOTE_MAX} />}
     </div>
   )
+}
+
+// 「產生新的課表」顯示的資料：這次會用到的問卷答案與體重、還能產生幾次（用完時改為何時可以再產生）
+function regenerateProps(answers: Questionnaire, body: BodyData, status: AllowanceStatus, session: Session, t: Messages) {
+  const ts = t.setup
+  const tr = t.training.regenerate
+  const join = (items: string[]) => items.join(ts.listSeparator)
+  const days = answers.days.length ? join(DAY_KEYS.filter((d) => answers.days.includes(d)).map((d) => t.days[d])) : ts.daysAny
+  const equipment = answers.venue === 'home' && answers.equipment.length ? `・${join(answers.equipment.map((e) => ts.equipmentItems[e]))}` : ''
+  const facts: RegenerateFact[] = [
+    { label: tr.goal, value: ts.goals[answers.goal].label },
+    { label: tr.schedule, value: ts.scheduleSummary(ts.hours(answers.weeklyHours), days, ts.times[answers.timeOfDay]) },
+    { label: tr.venue, value: ts.venues[answers.venue].label + equipment },
+    {
+      label: tr.weight,
+      value: body.weightKg === null ? ts.notAnswered : `${body.weightKg} kg${body.weighedOn ? tr.weighedOn(body.weighedOn.replaceAll('-', '/')) : ''}`,
+      link: { href: '/settings', label: tr.updateWeight },
+    },
+  ]
+  const period = t.plans.periods[status.period]
+  const blocked =
+    !status.unlimited && status.remaining === 0
+      ? `${tr.usedUp(status.limit, status.period, status.nextAt ? formatDateTime(status.nextAt) : null)}${session.plan === 'free' ? t.aiLimit.upgrade : ''}`
+      : null
+  const quota = status.unlimited ? tr.unlimited : tr.remaining(status.remaining, status.limit, period)
+  return { facts, quota, blocked }
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

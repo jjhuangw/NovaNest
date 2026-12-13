@@ -128,6 +128,43 @@ const zhTW = {
     generatedOn: (date: string) => `AI 教練依你的問卷產生・${date}`,
     generatedToast: '已產生你的專屬課表',
     redo: '修改問卷或重新產生',
+    // 課表頁的「產生新的課表」：不用重填問卷，沿用答案與最新的身體資料
+    regenerate: {
+      title: '產生新的課表',
+      desc: '不用重填問卷。AI 教練會沿用你的問卷答案和最新的體重，排出下一個訓練週期：保留主要動作讓你延續進步，換掉部分輔助動作，給肌肉新的刺激。',
+      jump: '產生新的課表',
+      uses: '這次會用到的資料',
+      goal: '目標',
+      schedule: '時間',
+      venue: '場地',
+      weight: '體重',
+      weighedOn: (date: string) => `（${date} 記錄）`,
+      updateWeight: '更新體重',
+      editAnswers: '要改目標、天數或器材？修改問卷答案',
+      noteLabel: '這次想調整什麼？（選填）',
+      notePlaceholder: '例如：想多練臀腿、每次 45 分鐘內、不想做弓箭步',
+      replaces: '新課表會取代目前的課表，過去的訓練紀錄都會保留。',
+      keepsSwaps: '你在課表頁換過的動作，教練會盡量沿用。',
+      remaining: (left: number, limit: number, period: string) => `${period}還可以產生 ${left} 次（上限 ${limit} 次）。`,
+      unlimited: '管理員不受個人次數限制。',
+      usedUp: (limit: number, period: string, next: string | null) =>
+        limit === 0
+          ? '目前的方案沒有產生課表的次數。'
+          : period === 'day'
+            ? `今天產生課表的次數已用完（每天 ${limit} 次），明天就可以再產生。`
+            : `最近 30 天產生課表的次數已用完（每 30 天 ${limit} 次），${next} 之後可以再產生。`,
+      confirm: '確定要產生新的課表嗎？目前的課表會被取代，過去的訓練紀錄會保留。',
+      button: '產生新的課表',
+      pending: '教練排課中…（約 1–2 分鐘）',
+      errors: {
+        unconfigured: 'AI 教練尚未設定（缺少 ANTHROPIC_API_KEY），暫時無法產生新的課表。',
+        failed: '課表產生失敗，目前的課表沒有改變，請稍後再試一次。',
+        limit_daily: '今天產生課表的次數已用完，明天再試一次。',
+        limit_monthly: '最近 30 天產生課表的次數已用完，之後再試一次。',
+        limit_burst: '短時間內使用 AI 太多次了，請過幾分鐘再試。',
+        limit_global: '今天 AI 的使用量已達系統上限，請明天再試。',
+      } as Record<string, string>,
+    },
     timeline: '預估時程',
     safety: '安全提醒',
     substitute: (name: string) => `替代：${name}`,

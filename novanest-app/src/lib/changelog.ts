@@ -16,8 +16,16 @@ export const CHANGELOG: Release[] = [
     date: '2026-12-13',
     announce: true,
     items: {
-      'zh-TW': ['新增訓練消耗熱量估算：儲存訓練紀錄後會顯示這次訓練大約消耗多少大卡，也會出現在打卡圖與「訓練趨勢」的每週圖表'],
-      en: ['Estimated calories burned: after saving a workout you’ll see roughly how many kcal it burned, also shown on your share card and as a weekly chart in Training trends'],
+      'zh-TW': [
+        '新增訓練消耗熱量估算：儲存訓練紀錄後會顯示這次訓練大約消耗多少大卡，也會出現在打卡圖與「訓練趨勢」的每週圖表',
+        '課表頁新增「產生新的課表」：不用重填問卷，AI 教練沿用你的答案與最新的體重排出下一個訓練週期；可以寫下這次想調整的地方（例如多練臀腿、縮短時間），也會顯示還能產生幾次',
+        'AI 課表更專業：每天從最重的大肌群複合動作開始，接著其他複合動作、孤立動作，核心放最後；並依年齡與體脂調整強度與有氧方式，加入每週訓練頻率、推拉平衡與漸進加重的原則',
+      ],
+      en: [
+        'Estimated calories burned: after saving a workout you’ll see roughly how many kcal it burned, also shown on your share card and as a weekly chart in Training trends',
+        'Get a new plan from your plan page without redoing the questionnaire: your AI trainer reuses your answers and latest weight to build your next training block. Add what you’d like to change (e.g. more legs, shorter sessions) and see how many generations you have left',
+        'Smarter AI plans: each day starts with the heaviest compound lift, then other compounds and isolation work, with core last. Plans also adjust for age and body fat, train each muscle twice a week, balance pushing and pulling, and spell out how to add weight',
+      ],
     },
   },
   {

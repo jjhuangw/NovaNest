@@ -126,8 +126,8 @@ export const mockPlan: TrainingPlan = {
       exercises: [
         { name: '啞鈴肩推', sets: 3, reps: '8–10', restSeconds: 120, muscles: { shoulders: 1, triceps: 0.5 } },
         { name: '啞鈴側平舉', sets: 4, reps: '12–20', restSeconds: 60, muscles: { shoulders: 1 } },
-        { name: '反向飛鳥', sets: 3, reps: '12–15', restSeconds: 60, muscles: { shoulders: 1, back: 0.5 } },
         { name: '上斜胸推機', sets: 3, reps: '8–12', restSeconds: 120, muscles: { chest: 1, shoulders: 0.5, triceps: 0.5 } },
+        { name: '反向飛鳥', sets: 3, reps: '12–15', restSeconds: 60, muscles: { shoulders: 1, back: 0.5 } },
         { name: '繩索面拉', sets: 2, reps: '12–15', restSeconds: 60, muscles: { shoulders: 1, back: 0.5 } },
       ],
       notes: [
