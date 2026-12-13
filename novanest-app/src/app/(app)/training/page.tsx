@@ -14,6 +14,8 @@ import { planText } from '@/lib/training/plan-copy'
 import { getI18n } from '@/lib/i18n/server'
 import { formatDate, formatDateTime, isoDateOf, todayKey } from '@/lib/training/dates'
 import { matchCatalog } from '@/lib/training/exercise-catalog'
+import { isTimed } from '@/lib/training/sports'
+import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import { getGuides, guideKey } from '@/lib/training/exercise-guide'
 import { translatePlanAction } from './actions'
 import ExerciseGuide from './exercise-guide'
@@ -69,35 +71,24 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
   return (
     <div>
       <PlanSync planId={active.id} />
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Training plan</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">
-            {text.title}
-            <span className="mt-2 block text-xl font-semibold text-muted sm:text-2xl">
-              {plan.currentWeightKg} kg → {plan.targetWeightKg} kg
-            </span>
-          </h1>
-          <p className="mt-4 max-w-xl text-base">{text.goal}</p>
-          <p className="mt-2 text-xs text-muted">
-            {active.createdAt ? t.training.generatedOn(formatDate(isoDateOf(active.createdAt))) : t.training.sampleNotice}
-            {regenerate && (
-              <>
-                {' · '}
-                <a href="#new-plan" className="font-semibold text-foreground underline underline-offset-4">
-                  {t.training.regenerate.jump}
-                </a>
-              </>
-            )}
-          </p>
-          <dl className="mt-8 grid max-w-2xl grid-cols-2 gap-6 sm:grid-cols-4">
-            <Stat label={t.training.currentWeight} value={`${plan.currentWeightKg} kg`} />
-            <Stat label={t.training.targetWeight} value={`${plan.targetWeightKg} kg`} />
-            <Stat label={t.training.frequency} value={t.training.perWeek(plan.daysPerWeek)} />
-            <Stat label={t.training.duration} value={text.sessionLength} />
-          </dl>
-        </div>
-      </section>
+      <PageHeader eyebrow="Training plan" title={text.title} intro={text.goal}>
+        <HeaderStats>
+          <HeaderStat label={t.training.weightGoal} value={<span className="text-base sm:text-xl">{`${plan.currentWeightKg} → ${plan.targetWeightKg} kg`}</span>} />
+          <HeaderStat label={t.training.frequency} value={<span className="text-base sm:text-xl">{t.training.perWeek(plan.daysPerWeek)}</span>} />
+          <HeaderStat label={t.training.duration} value={<span className="text-base sm:text-xl">{text.sessionLength}</span>} />
+        </HeaderStats>
+        <p className="mt-4 text-xs text-muted">
+          {active.createdAt ? t.training.generatedOn(formatDate(isoDateOf(active.createdAt))) : t.training.sampleNotice}
+          {regenerate && (
+            <>
+              {' · '}
+              <a href="#new-plan" className="font-semibold text-foreground underline underline-offset-4">
+                {t.training.regenerate.jump}
+              </a>
+            </>
+          )}
+        </p>
+      </PageHeader>
 
       {(needsTranslation || active.translation) && (
         <section className="mx-auto max-w-6xl px-6 pt-8">
@@ -115,10 +106,8 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
 
       {typeof generated === 'string' && <SavedToast key={generated} savedAt={generated} message={t.training.generatedToast} />}
 
-      {active.generated ? (
-        <PlanExtras timeline={text.timeline} safetyNotes={text.safetyNotes} t={t} />
-      ) : (
-      <section className="mx-auto max-w-6xl px-6 pt-12">
+      {!active.generated && (
+      <section className="mx-auto max-w-6xl px-6 pt-8 sm:pt-12">
         <div className="flex flex-col gap-4 border border-line p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-bold">{questionnaire ? t.setup.cta.doneTitle : t.setup.cta.title}</h2>
@@ -134,7 +123,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
       </section>
       )}
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-6 py-8 sm:py-12">
         <nav aria-label={t.training.chooseDay}>
           <ol className="grid grid-cols-7 border-b border-line sm:flex sm:gap-1">
             {DAY_KEYS.map((key) => {
@@ -216,22 +205,27 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
                           )}
                         </div>
                         <span className="shrink-0 pt-0.5 text-right text-sm tabular-nums">
-                          {t.training.volume(e.sets, text.reps(e.name, e.reps), e.perSide)}
-                          <span className="block text-xs text-muted">{t.training.restFor(formatDuration(e.restSeconds))}</span>
+                          {isTimed(e) ? t.training.timedVolume(e.sets, text.reps(e.name, e.reps)) : t.training.volume(e.sets, text.reps(e.name, e.reps), e.perSide)}
+                          {!(isTimed(e) && e.sets === 1) && (
+                            <span className="block text-xs text-muted">{t.training.restFor(formatDuration(e.restSeconds))}</span>
+                          )}
                         </span>
                       </div>
                       {/* 說明展開後占滿整列，只和編號對齊縮排 */}
                       <div className="pl-9 sm:pl-10">
-                        <ExerciseGuide name={e.name} displayName={text.exercise(e.name)} catalogId={imageId} initialGuide={guide} />
-                        <SwapField
-                          mode="plan"
-                          canEdit={active.generated}
-                          day={current.day}
-                          exerciseIndex={i}
-                          exerciseName={e.name}
-                          exerciseLabel={text.exercise(e.name)}
-                          planSubstitute={text.substitute(e.name, e.substitute)}
-                        />
+                        {/* 瑜珈、滑板等其他運動不需要動作教學 */}
+                        {!e.sport && <ExerciseGuide name={e.name} displayName={text.exercise(e.name)} catalogId={imageId} initialGuide={guide} />}
+                        {!e.sport && (
+                          <SwapField
+                            mode="plan"
+                            canEdit={active.generated}
+                            day={current.day}
+                            exerciseIndex={i}
+                            exerciseName={e.name}
+                            exerciseLabel={text.exercise(e.name)}
+                            planSubstitute={text.substitute(e.name, e.substitute)}
+                          />
+                        )}
                       </div>
                     </li>
                   )
@@ -250,6 +244,9 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
           </aside>
         </div>
       </section>
+
+      {/* 預估時程與安全提醒：放在每天的課表之後，先讓使用者看到今天要做什麼 */}
+      {active.generated && <PlanExtras timeline={text.timeline} safetyNotes={text.safetyNotes} t={t} />}
 
       {text.diet && <DietSection diet={text.diet} t={t} />}
 
@@ -302,6 +299,7 @@ function regenerateProps(answers: Questionnaire, body: BodyData, status: Allowan
     { label: tr.goal, value: ts.goals[answers.goal].label },
     { label: tr.schedule, value: ts.scheduleSummary(ts.hours(answers.weeklyHours), days, ts.times[answers.timeOfDay]) },
     { label: tr.venue, value: ts.venues[answers.venue].label + equipment },
+    { label: tr.sports, value: answers.sports.length ? join(answers.sports.map((s) => ts.sportItems[s])) : ts.sportsNone },
     {
       label: tr.weight,
       value: body.weightKg === null ? ts.notAnswered : `${body.weightKg} kg${body.weighedOn ? tr.weighedOn(body.weighedOn.replaceAll('-', '/')) : ''}`,
@@ -317,20 +315,11 @@ function regenerateProps(answers: Questionnaire, body: BodyData, status: Allowan
   return { facts, quota, blocked }
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 font-bold">{value}</dd>
-    </div>
-  )
-}
-
 // AI 課表的預估時程與安全提醒
 function PlanExtras({ timeline, safetyNotes, t }: { timeline?: string; safetyNotes?: string[]; t: Messages }) {
   if (!timeline && !safetyNotes?.length) return null
   return (
-    <section className="mx-auto grid max-w-6xl gap-6 px-6 pt-12 md:grid-cols-2">
+    <section className="mx-auto grid max-w-6xl gap-6 px-6 pb-12 md:grid-cols-2">
       {timeline && (
         <div className="border border-line p-6">
           <h2 className="text-xs font-semibold uppercase tracking-widest">{t.training.timeline}</h2>

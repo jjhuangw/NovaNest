@@ -13,6 +13,7 @@ import { countPhotos } from '@/lib/photos/photos'
 import PlanSummary from './plan-summary'
 import { updateProfileAction, updateUsernameAction } from './actions'
 import { LanguageSelect, ThemeSelect, segmentClass } from './preferences'
+import PageHeader from '@/components/page-header'
 
 export const instant = false
 
@@ -51,13 +52,7 @@ export default async function SettingsPage(props: PageProps<'/settings'>) {
 
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Settings</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{ts.title}</h1>
-          <p className="mt-4 text-base">{session.username}</p>
-        </div>
-      </section>
+      <PageHeader eyebrow="Settings" title={ts.title} intro={session.username} />
 
       {savedAt && <SavedToast key={savedAt} savedAt={savedAt} message={ts.saved} />}
 

@@ -1,5 +1,6 @@
 import { CHANGELOG } from '@/lib/changelog'
 import { getI18n } from '@/lib/i18n/server'
+import PageHeader from '@/components/page-header'
 
 // 版本紀錄：每一版新增或改善了什麼
 export default async function ChangelogPage() {
@@ -7,13 +8,7 @@ export default async function ChangelogPage() {
   const tc = t.changelog
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Changelog</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{tc.title}</h1>
-          <p className="mt-4 text-base">{tc.intro}</p>
-        </div>
-      </section>
+      <PageHeader eyebrow="Changelog" title={tc.title} intro={tc.intro} />
       <ol className="mx-auto max-w-3xl px-6 py-12">
         {CHANGELOG.map((release, i) => (
           <li key={release.version} className="border-b border-line py-8 first:pt-0 last:border-b-0">

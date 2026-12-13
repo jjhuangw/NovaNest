@@ -20,10 +20,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div>
       <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 pt-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Admin</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{ta.title}</h1>
-          <div className="mt-8">
+        <div className="mx-auto max-w-6xl px-6 pt-6 sm:pt-10">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">Admin</p>
+          <h1 className="mt-2 text-2xl font-bold sm:mt-3 sm:text-4xl">{ta.title}</h1>
+          <div className="mt-6">
             <AdminTabs
               label={ta.tabsLabel}
               tabs={[

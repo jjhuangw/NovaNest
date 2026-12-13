@@ -7,6 +7,7 @@ import { planText } from '@/lib/training/plan-copy'
 import { getActivePlan } from '@/lib/training/plan-store'
 import { getTrainingTrends, TREND_WEEKS } from '@/lib/training/trends'
 import { ColumnChart, LineChart } from './trend-charts'
+import PageHeader from '@/components/page-header'
 
 export const instant = false
 
@@ -38,16 +39,11 @@ export default async function TrendsPage(props: PageProps<'/training/trends'>) {
 
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Trends</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{tt.title}</h1>
-          <p className="mt-4 max-w-2xl text-base">{tt.intro}</p>
-          <Link href="/training/log" className="mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
-            ← {tt.backToLog}
-          </Link>
-        </div>
-      </section>
+      <PageHeader eyebrow="Trends" title={tt.title} intro={tt.intro}>
+        <Link href="/training/log" className="mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
+          ← {tt.backToLog}
+        </Link>
+      </PageHeader>
 
       <div className="mx-auto max-w-6xl px-6 py-10">
         {/* 篩選：一列、在所有圖表上方，範圍套用到全部圖表 */}

@@ -1,4 +1,5 @@
 // 訓練課表的資料模型。使用者產生過 AI 課表時讀資料庫（見 plan-store.ts），否則使用 mockPlan 範例課表。
+import type { Sport } from './sports'
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type DayKey = (typeof DAY_KEYS)[number]
@@ -19,6 +20,8 @@ export interface Exercise {
   substitute?: string
   // 感受提示：怎麼做才能感覺到目標肌肉出力（AI 課表才有）
   cue?: string
+  // 問卷選的其他運動（瑜伽、滑板…）排進課表時的種類；以時間記錄，熱量依運動種類估算
+  sport?: Sport
 }
 
 export interface TrainingDay {

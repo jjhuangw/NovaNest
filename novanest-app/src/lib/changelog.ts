@@ -12,6 +12,25 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-13',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '可以把其他運動排進課表：問卷新增「還想做哪些運動？」，可選瑜珈、滑板、跑步、游泳、攀岩、球類等 16 種，AI 教練會把它們排進每週課表，並依運動安排恢復與輔助的重量訓練',
+        '瑜珈、滑板這類運動以分鐘記錄，消耗熱量依運動種類估算；只有瑜珈或皮拉提斯的日子，飲食目標以休息日計算',
+        '首頁改成「今天」：封面每天換一種運動，直接顯示今天要練什麼、一鍵開始記錄，下面是本週訓練、今天飲食與體態紀錄的摘要',
+        '版面更清爽：各頁標題區變小；手機上的訓練紀錄與飲食紀錄，當天的表單移到最上面；今天還沒記錄時不再標成「未訓練」',
+      ],
+      en: [
+        'Add other sports to your plan: a new question asks which sports you do, with 16 options including yoga, skateboarding, running, swimming, climbing and ball games. Your AI trainer schedules them into your week and arranges recovery and supporting strength work around them',
+        'Log sports like yoga and skateboarding in minutes, with calories estimated for each sport. Days with only yoga or Pilates use rest-day food targets',
+        'A new Today home screen: the cover photo changes every day, shows what to train today with a one-tap start, and sums up your week, today’s food and progress photos',
+        'Cleaner layout: smaller page headers, and on phones the day’s form now comes first in your training and food logs. Today is no longer marked as missed before you log it',
+      ],
+    },
+  },
+  {
     version: '1.9.0',
     date: '2026-12-13',
     announce: true,

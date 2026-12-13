@@ -5,19 +5,19 @@ import { connection } from 'next/server'
 import { getActivePlan } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
 import { getI18n } from '@/lib/i18n/server'
+import type { Messages } from '@/lib/i18n/messages'
 import { addDays, formatDate, todayISO, todayKey, weekStart } from '@/lib/training/dates'
-import { computeCompletion, formatRate } from '@/lib/training/completion'
+import { computeCompletion, formatRate, type DayCompletion, type DayStatus } from '@/lib/training/completion'
 import { getFirstLogDate, getLoggedDays } from '@/lib/training/logs'
 import { countPhotos } from '@/lib/photos/photos'
 import { dailyTotals } from '@/lib/nutrition/entries'
-import { formatAmount } from '@/lib/nutrition/nutrients'
-import { bodyProfileFrom, dayTargets } from '@/lib/nutrition/targets'
+import { formatAmount, UNITS } from '@/lib/nutrition/nutrients'
+import { bodyProfileFrom, dayTargets, progressFor, type NutrientProgress } from '@/lib/nutrition/targets'
 import { getBodyData } from '@/lib/user/profile'
 
 export const instant = false
 
-type Tile = { title: string; subtitle: string; image: string; alt: string; position?: string; href?: string; cta?: string }
-
+// 首頁以「今天」為主：封面直接告訴使用者今天要做什麼，下面是本週訓練、今天飲食與體態紀錄的摘要
 export default async function DashboardPage() {
   // 「今天」必須依每次請求計算，不能在預先渲染時決定
   await connection()
@@ -38,94 +38,139 @@ export default async function DashboardPage() {
       getI18n(),
     ]),
   )
+  const td = t.dashboard
   const { plan } = active
   const today = plan.days.find((d) => d.day === todayKey())!
   const text = planText(locale, plan, active.translation)
+  const title = text.day(today.day).title
+
+  const weekStats = computeCompletion(plan, week, firstLogDate ?? todayDate, todayDate, logged)
+  const todayStats = weekStats.days.find((d) => d.date === todayDate)!
+  const cta =
+    today.exercises.length === 0
+      ? { line: td.todayRest, label: td.viewPlan, href: '/training' }
+      : todayStats.status === 'done'
+        ? { line: td.todayDone(title), label: td.viewLog, href: '/training/log' }
+        : {
+            line: td.todayTraining(title, today.exercises.length),
+            label: todayStats.status === 'partial' ? td.resume : td.start,
+            href: '/training/log',
+          }
+
   const food = foodTotals.get(todayDate)
   const foodTargets = dayTargets(plan, today.day, bodyProfileFrom(body, plan, todayDate))
-  const nutritionTile: Tile = {
-    title: t.dashboard.nutritionTitle,
-    subtitle: food
-      ? t.dashboard.nutritionProgress(
-          formatAmount(food.kcal, 'kcal'),
-          formatAmount(foodTargets.kcal, 'kcal'),
-          formatAmount(food.proteinG, 'proteinG'),
-          String(foodTargets.proteinG),
-        )
-      : t.dashboard.nutritionSubtitle,
-    image: '/images/nutrition.jpg',
-    alt: t.dashboard.nutritionAlt,
-    href: '/nutrition',
-    cta: t.dashboard.nutritionCta,
-  }
-  const photoTile: Tile = {
-    title: t.dashboard.photosTitle,
-    subtitle: photoStats.latest ? t.dashboard.photosSubtitle(photoStats.count, formatDate(photoStats.latest)) : t.dashboard.photosEmpty,
-    image: '/images/body.jpg',
-    alt: t.dashboard.photosAlt,
-    position: 'object-[70%_center]',
-    href: '/progress',
-    cta: photoStats.count > 0 ? t.dashboard.photosCta : t.dashboard.photosCtaFirst,
-  }
-  const weekStats = computeCompletion(plan, week, firstLogDate ?? todayDate, todayDate, logged)
-  const trainingTile: Tile = {
-    title: t.dashboard.trainingTitle,
-    subtitle:
-      today.exercises.length > 0
-        ? t.dashboard.trainingSubtitle(t.days[today.day], text.day(today.day).title, today.exercises.length)
-        : t.dashboard.restSubtitle(t.days[today.day]),
-    image: '/images/training.jpg',
-    alt: t.dashboard.trainingAlt,
-    href: '/training/log',
-    cta: t.dashboard.trainingCta(formatRate(weekStats.rate)),
-  }
+  const foodProgress = food ? progressFor(food, foodTargets).filter((p) => p.key === 'kcal' || p.key === 'proteinG') : null
 
   return (
     <div>
-      <section className="relative h-[60vh] min-h-[360px] w-full">
-        <Image src="/images/hero.jpg" alt={t.dashboard.heroAlt} fill priority sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-        <div className="absolute inset-0 mx-auto flex max-w-6xl flex-col justify-end px-6 pb-12 text-white">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em]">Welcome back</p>
-          <h1 className="mt-3 text-4xl font-bold leading-tight sm:text-6xl">{t.dashboard.welcome(session.username)}</h1>
-          <p className="mt-3 max-w-md text-base text-white/85">{t.dashboard.welcomeSub}</p>
+      <section className="relative h-[46vh] max-h-[540px] min-h-[320px] w-full overflow-hidden bg-foreground">
+        {/* 封面依星期輪換，每天一種運動 */}
+        <Image src={`/images/covers/${today.day}.jpg`} alt={td.heroAlts[today.day]} fill priority sizes="100vw" className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+        <div className="absolute inset-0 mx-auto flex max-w-6xl flex-col justify-end px-6 pb-8 text-white sm:pb-12">
+          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-white/80">{td.dateLine(formatDate(todayDate), t.days[today.day])}</p>
+          <h1 className="mt-2 text-3xl font-bold leading-tight sm:text-5xl">{td.welcome(session.username)}</h1>
+          <p className="mt-2 max-w-md text-base text-white/90">{cta.line}</p>
+          <Link
+            href={cta.href}
+            className="mt-5 inline-flex w-fit items-center bg-white px-6 py-3 text-xs font-semibold uppercase tracking-widest text-black transition-opacity hover:opacity-90"
+          >
+            {cta.label} →
+          </Link>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
-        <h2 className="text-2xl font-bold sm:text-3xl">{t.dashboard.start}</h2>
-        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-3">
-          {[trainingTile, nutritionTile, photoTile].map((tile) => {
-            const body = (
-              <>
-                <div className="relative aspect-[4/3] sm:aspect-[4/5] overflow-hidden bg-stone">
-                  <Image
-                    src={tile.image}
-                    alt={tile.alt}
-                    fill
-                    sizes="(min-width: 640px) 33vw, 100vw"
-                    className={`object-cover ${tile.position ?? ''} transition-transform duration-500 group-hover:scale-105`}
-                  />
-                </div>
-                <h3 className="mt-4 text-lg font-bold">{tile.title}</h3>
-                <p className="mt-1 text-sm text-muted">{tile.subtitle}</p>
-                <span className="mt-3 inline-block text-xs font-semibold uppercase tracking-widest underline underline-offset-4">
-                  {tile.cta ?? t.dashboard.comingSoon}
-                </span>
-              </>
-            )
-            return tile.href ? (
-              <Link key={tile.title} href={tile.href} className="group block">
-                {body}
-              </Link>
-            ) : (
-              <article key={tile.title} className="group">
-                {body}
-              </article>
-            )
-          })}
-        </div>
+      <section aria-label={td.overview} className="mx-auto grid max-w-6xl gap-4 px-6 py-8 sm:grid-cols-3 sm:py-12">
+        <Card href="/training/log" title={td.weekTitle} cta={td.weekCta}>
+          <ol className="grid grid-cols-7 gap-1 text-center">
+            {weekStats.days.map((d) => (
+              <WeekDay key={d.date} day={d} isToday={d.date === todayDate} t={t} />
+            ))}
+          </ol>
+          <p className="mt-4 text-sm">
+            <span className="font-bold tabular-nums">{td.weekRate(formatRate(weekStats.rate))}</span>
+            <span className="text-muted">・{td.weekDays(weekStats.trainedDays, weekStats.trainingDays)}</span>
+          </p>
+        </Card>
+
+        <Card href="/nutrition" title={td.nutritionTitle} cta={td.nutritionCta}>
+          {foodProgress ? (
+            <ul className="space-y-4">
+              {foodProgress.map((p) => (
+                <Meter key={p.key} progress={p} t={t} />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{td.nutritionEmpty(formatAmount(foodTargets.kcal, 'kcal'), String(foodTargets.proteinG))}</p>
+          )}
+        </Card>
+
+        <Card href="/progress" title={td.photosTitle} cta={photoStats.count > 0 ? td.photosCta : td.photosCtaFirst}>
+          <p className="text-sm text-muted">
+            {photoStats.latest ? td.photosSubtitle(photoStats.count, formatDate(photoStats.latest)) : td.photosEmpty}
+          </p>
+        </Card>
       </section>
     </div>
+  )
+}
+
+function Card({ href, title, cta, children }: { href: string; title: string; cta: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group flex flex-col border border-line p-5 transition-colors hover:border-foreground">
+      <h2 className="text-xs font-semibold uppercase tracking-widest">{title}</h2>
+      <div className="mt-4 flex-1">{children}</div>
+      <span className="mt-5 text-xs font-semibold uppercase tracking-widest underline-offset-4 group-hover:underline">{cta} →</span>
+    </Link>
+  )
+}
+
+const dayStyles: Record<DayStatus, string> = {
+  done: 'bg-foreground text-background',
+  partial: 'bg-stone',
+  missed: 'border border-accent text-accent',
+  rest: 'border border-line text-muted',
+  untracked: 'border border-line text-muted/60',
+  future: 'border border-line text-muted/60',
+}
+
+function WeekDay({ day, isToday, t }: { day: DayCompletion; isToday: boolean; t: Messages }) {
+  // 今天還沒記錄時不算「未訓練」，一天還沒結束
+  const pending = isToday && day.status === 'missed'
+  const mark = day.status === 'rest' ? t.log.restShort : day.rate === null || pending ? '' : formatRate(day.rate)
+  return (
+    <li className={`relative flex aspect-[3/4] flex-col items-center justify-center ${pending ? 'border border-foreground' : dayStyles[day.status]}`}>
+      <span className="text-xs font-semibold">{t.daysShort[day.dayKey]}</span>
+      <span className="text-[9px] leading-tight tabular-nums">{mark}</span>
+      {isToday && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-accent" aria-label={t.common.today} />}
+    </li>
+  )
+}
+
+const meterColor: Record<NutrientProgress['status'], string> = {
+  met: 'bg-foreground',
+  under: 'bg-foreground/40',
+  over: 'bg-accent',
+  empty: 'bg-transparent',
+}
+
+function Meter({ progress: p, t }: { progress: NutrientProgress; t: Messages }) {
+  const unit = UNITS[p.key]
+  return (
+    <li>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-semibold">{t.nutrition.nutrients[p.key]}</span>
+        <span className="tabular-nums">
+          <span className={`font-bold ${p.status === 'over' ? 'text-accent' : ''}`}>{p.value === null ? '—' : formatAmount(p.value, p.key)}</span>
+          <span className="text-muted">
+            {' '}
+            / {formatAmount(p.target, p.key)} {unit}
+          </span>
+        </span>
+      </div>
+      <div className="mt-1.5 h-1.5 bg-stone" aria-hidden>
+        <div className={`h-full ${meterColor[p.status]}`} style={{ width: `${Math.min(p.ratio, 1) * 100}%` }} />
+      </div>
+    </li>
   )
 }

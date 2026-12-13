@@ -3,6 +3,7 @@
 // 蛋白質與脂肪以體重計算，每天相同。
 import type { Gender } from '@/lib/user/profile'
 import type { DayKey, TrainingPlan } from '@/lib/training/plan'
+import { isLightSport } from '@/lib/training/sports'
 import type { NutrientKey, Nutrients } from './nutrients'
 
 export interface BodyProfile {
@@ -61,7 +62,8 @@ export function estimateBmr(profile: BodyProfile): { bmr: number; estimated: boo
 
 export function dayTargets(plan: TrainingPlan, dayKey: DayKey, profile: BodyProfile): DayTargets {
   const day = plan.days.find((d) => d.day === dayKey)!
-  const isTrainingDay = day.exercises.length > 0
+  // 只有瑜珈、皮拉提斯這類輕度運動的日子，活動量接近休息日
+  const isTrainingDay = day.exercises.some((e) => !isLightSport(e.sport))
   const { bmr, estimated } = estimateBmr(profile)
   const maintenance = bmr * (isTrainingDay ? ACTIVITY_FACTOR.training : ACTIVITY_FACTOR.rest)
   const kcal = roundTo(maintenance + plan.nutrition.calorieAdjustment, 10)

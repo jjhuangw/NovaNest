@@ -99,6 +99,8 @@ export async function replaceExerciseAction(input: { day: string; exerciseIndex:
   const exercise = day?.exercises[input.exerciseIndex]
   // 畫面上的課表已經不是最新的（例如在其他分頁改過）時不套用，避免換錯動作
   if (!day || !exercise || exercise.name !== input.from) return { ok: false, error: errors.stale }
+  // 瑜珈、滑板等其他運動不能換成重量訓練動作（畫面上也沒有提供）
+  if (exercise.sport) return { ok: false, error: errors.failed }
 
   const name = typeof input.name === 'string' ? input.name.trim().replace(/\s+/g, ' ') : ''
   if (!name) return { ok: false, error: errors.empty }

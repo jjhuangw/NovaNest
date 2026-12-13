@@ -1,6 +1,7 @@
 // 驗證 AI 產生（或資料庫讀出）的課表，確保頁面與計算用得上。
 import { z } from 'zod'
 import { DAY_KEYS, DIET_MEALS, MUSCLES, type TrainingPlan } from './plan'
+import { SPORTS } from './sports'
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 const list = (max: number, itemMax = 300) => z.array(text(itemMax)).max(max)
@@ -14,6 +15,7 @@ const exerciseSchema = z.object({
   muscles: z.partialRecord(z.enum(MUSCLES), z.number().min(0).max(1)),
   substitute: text(120).optional(),
   cue: text(160).optional(),
+  sport: z.enum(SPORTS).optional(),
 })
 
 const daySchema = z.object({

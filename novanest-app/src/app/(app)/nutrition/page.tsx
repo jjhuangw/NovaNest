@@ -18,6 +18,7 @@ import { addDays, dayKeyOf, formatDate, hourOf, isISODate, todayISO, weekStart }
 import { getActivePlan } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
 import { getBodyData } from '@/lib/user/profile'
+import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import AddFoodForm from './add-food-form'
 import EntryItem from './entry-item'
 
@@ -63,72 +64,27 @@ export default async function NutritionPage(props: PageProps<'/nutrition'>) {
 
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Nutrition</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{tn.title}</h1>
-          <p className="mt-4 text-base">{tn.intro}</p>
-          <dl className="mt-8 grid max-w-2xl grid-cols-3 gap-6">
-            <Stat label={tn.statKcal} value={`${formatAmount(totals.kcal, 'kcal')}`} sub={`/ ${formatAmount(targets.kcal, 'kcal')} kcal`} status={kcalProgress.status} />
-            <Stat
-              label={tn.statProtein}
-              value={`${formatAmount(totals.proteinG, 'proteinG')}`}
-              sub={`/ ${targets.proteinG} g`}
-              status={proteinProgress.status}
-            />
-            <Stat label={tn.statWeek} value={tn.weekDays(weekMet, weekLogged.length)} />
-          </dl>
-        </div>
-      </section>
+      <PageHeader eyebrow="Nutrition" title={tn.title} intro={tn.intro}>
+        <HeaderStats>
+          <HeaderStat
+            label={date === today ? tn.statKcal : tn.statKcalOn(formatDate(date))}
+            value={formatAmount(totals.kcal, 'kcal')}
+            sub={`/ ${formatAmount(targets.kcal, 'kcal')} kcal`}
+            accent={kcalProgress.status === 'over'}
+          />
+          <HeaderStat
+            label={date === today ? tn.statProtein : tn.statProteinOn(formatDate(date))}
+            value={formatAmount(totals.proteinG, 'proteinG')}
+            sub={`/ ${targets.proteinG} g`}
+            accent={proteinProgress.status === 'over'}
+          />
+          <HeaderStat label={tn.statWeek} value={tn.weekDays(weekMet, weekLogged.length)} />
+        </HeaderStats>
+      </PageHeader>
 
-      <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <section aria-labelledby="targets-heading">
-          <h2 id="targets-heading" className="text-xl font-bold">
-            {tn.targetsTitle}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {targets.isTrainingDay ? tn.trainingDay(text.day(dayKey).title) : tn.restDay}
-          </p>
-
-          <ul className="mt-6 space-y-5">
-            {progress.map((p) => (
-              <ProgressRow key={p.key} progress={p} t={t} />
-            ))}
-          </ul>
-
-          {entries.length > 0 && (
-            <p className={`mt-6 border-l-2 px-3 py-2 text-sm ${goalMet ? 'border-foreground bg-stone font-semibold' : 'border-line text-muted'}`}>
-              {goalMet ? `✓ ${tn.goalMet}` : tn.goalNotMet}
-            </p>
-          )}
-
-          <details className="mt-6 text-sm">
-            <summary className="cursor-pointer font-semibold">{tn.howTitle}</summary>
-            <HowTargets targets={targets} plan={plan.nutrition} weightKg={profile.weightKg} t={t} />
-            <p className="mt-3 text-muted">
-              {body.weighedOn ? tn.weightSource.log(body.weighedOn.replaceAll('-', '/')) : tn.weightSource.plan}
-            </p>
-          </details>
-
-          {profileIncomplete && (
-            <p className="mt-4 bg-stone px-4 py-3 text-sm">
-              {tn.profileMissing}{' '}
-              <Link href="/settings" className="font-semibold underline underline-offset-4">
-                {tn.profileLink}
-              </Link>
-            </p>
-          )}
-
-          <h2 className="mt-10 text-xl font-bold">{tn.weekTitle}</h2>
-          <ol className="mt-4 grid grid-cols-7 gap-1 text-center">
-            {weekDays.map((d) => (
-              <WeekCell key={d.date} day={d} selected={d.date === date} isFuture={d.date > today} t={t} />
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-muted">{tn.weekLegend}</p>
-        </section>
-
-        <section aria-labelledby="food-heading">
+      <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-16 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+        {/* 手機先顯示當天的新增表單與紀錄（主要操作），營養目標與本週放在後面；桌機左右並排 */}
+        <section aria-labelledby="food-heading" className="lg:col-start-2 lg:row-start-1">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 id="food-heading" className="text-2xl font-bold">
               {tn.dayHeading(formatDate(date), t.days[dayKey])}
@@ -191,6 +147,56 @@ export default async function NutritionPage(props: PageProps<'/nutrition'>) {
             </>
           )}
         </section>
+        <section aria-labelledby="targets-heading" className="border-t border-line pt-10 lg:col-start-1 lg:row-start-1 lg:border-0 lg:pt-0">
+          <h2 id="targets-heading" className="text-xl font-bold">
+            {tn.targetsTitle}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {targets.isTrainingDay
+              ? tn.trainingDay(text.day(dayKey).title)
+              : plan.days.find((d) => d.day === dayKey)!.exercises.length > 0
+                ? tn.lightDay(text.day(dayKey).title)
+                : tn.restDay}
+          </p>
+
+          <ul className="mt-6 space-y-5">
+            {progress.map((p) => (
+              <ProgressRow key={p.key} progress={p} t={t} />
+            ))}
+          </ul>
+
+          {entries.length > 0 && (
+            <p className={`mt-6 border-l-2 px-3 py-2 text-sm ${goalMet ? 'border-foreground bg-stone font-semibold' : 'border-line text-muted'}`}>
+              {goalMet ? `✓ ${tn.goalMet}` : tn.goalNotMet}
+            </p>
+          )}
+
+          <details className="mt-6 text-sm">
+            <summary className="cursor-pointer font-semibold">{tn.howTitle}</summary>
+            <HowTargets targets={targets} plan={plan.nutrition} weightKg={profile.weightKg} t={t} />
+            <p className="mt-3 text-muted">
+              {body.weighedOn ? tn.weightSource.log(body.weighedOn.replaceAll('-', '/')) : tn.weightSource.plan}
+            </p>
+          </details>
+
+          {profileIncomplete && (
+            <p className="mt-4 bg-stone px-4 py-3 text-sm">
+              {tn.profileMissing}{' '}
+              <Link href="/settings" className="font-semibold underline underline-offset-4">
+                {tn.profileLink}
+              </Link>
+            </p>
+          )}
+
+          <h2 className="mt-10 text-xl font-bold">{tn.weekTitle}</h2>
+          <ol className="mt-4 grid grid-cols-7 gap-1 text-center">
+            {weekDays.map((d) => (
+              <WeekCell key={d.date} day={d} selected={d.date === date} isFuture={d.date > today} t={t} />
+            ))}
+          </ol>
+          <p className="mt-3 text-xs text-muted">{tn.weekLegend}</p>
+        </section>
+
       </div>
     </div>
   )
@@ -314,17 +320,5 @@ function WeekCell({
         </Link>
       )}
     </li>
-  )
-}
-
-function Stat({ label, value, sub, status }: { label: string; value: string; sub?: string; status?: NutrientProgress['status'] }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1">
-        <span className={`text-2xl font-bold tabular-nums ${status === 'over' ? 'text-accent' : ''}`}>{value}</span>
-        {sub && <span className="ml-1 text-xs text-muted">{sub}</span>}
-      </dd>
-    </div>
   )
 }

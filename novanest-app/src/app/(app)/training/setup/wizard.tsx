@@ -21,11 +21,12 @@ import {
   type BodyShape,
   type Questionnaire,
 } from '@/lib/training/questionnaire'
+import { SPORTS } from '@/lib/training/sports'
 import { BODY_LIMITS, type Gender } from '@/lib/user/body'
 import { saveSetupAction, type SetupError } from './actions'
 import { BodyShapeFigure } from './body-shape'
 
-const STEPS = ['profile', 'goal', 'current', 'target', 'experience', 'technique', 'schedule', 'venue', 'injuries', 'diet'] as const
+const STEPS = ['profile', 'goal', 'current', 'target', 'experience', 'technique', 'schedule', 'venue', 'sports', 'injuries', 'diet'] as const
 type Step = (typeof STEPS)[number]
 // 單選題選完自動進到下一步，減少點擊
 const AUTO_ADVANCE: readonly Step[] = ['goal', 'current', 'target', 'experience']
@@ -305,6 +306,28 @@ export function SetupWizard({
                 ))}
               </ChipGroup>
             )}
+          </div>
+        )}
+
+        {step === 'sports' && (
+          <div className="space-y-6">
+            <ChipGroup label={ts.steps.sports.title} hint={ts.multiHint} hideLabel>
+              <button type="button" aria-pressed={answers.sports.length === 0} onClick={() => set('sports', [])} className={chipClass(answers.sports.length === 0)}>
+                {ts.sportsNone}
+              </button>
+              {SPORTS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={answers.sports.includes(s)}
+                  onClick={() => set('sports', SPORTS.filter((k) => toggle(answers.sports, s).includes(k)))}
+                  className={chipClass(answers.sports.includes(s))}
+                >
+                  {ts.sportItems[s]}
+                </button>
+              ))}
+            </ChipGroup>
+            <TextField label={ts.sportsNote} placeholder={ts.sportsNotePlaceholder} value={answers.sportsNote} onChange={(v) => set('sportsNote', v)} />
           </div>
         )}
 

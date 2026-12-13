@@ -78,7 +78,8 @@ export async function suggestSwapAction(input: { day: string; exerciseIndex: num
   if (!isDayKey(input?.day) || !Number.isInteger(input.exerciseIndex)) return { ok: false, error: errors.failed }
   const { plan } = await getActivePlan(session.userId)
   const exercise = plan.days.find((d) => d.day === input.day)?.exercises[input.exerciseIndex]
-  if (!exercise) return { ok: false, error: errors.failed }
+  // 其他運動（瑜珈、滑板…）不提供依器材建議替代動作
+  if (!exercise || exercise.sport) return { ok: false, error: errors.failed }
   const equipment = parseEquipment(typeof input.equipment === 'string' ? input.equipment.slice(0, 300) : '')
 
   const known = await findSwaps(exercise.name, equipment, locale)

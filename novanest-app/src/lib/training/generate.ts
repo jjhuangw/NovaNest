@@ -9,6 +9,7 @@ import type { Gender } from '@/lib/user/body'
 import { DAY_KEYS, DIET_MEALS, MUSCLES, type TrainingPlan } from './plan'
 import { trainingPlanSchema } from './plan-schema'
 import { CURRENT_SHAPES, findShape, TARGET_SHAPES, type Questionnaire } from './questionnaire'
+import { isSport, SPORTS } from './sports'
 import { TRAINER_SYSTEM_PROMPT } from './trainer-prompt'
 
 export const PLAN_MODEL = 'claude-sonnet-5-5'
@@ -37,6 +38,8 @@ const outputSchema = z.object({
           muscles: z.array(z.object({ muscle: z.enum(MUSCLES), weight: z.number() })),
           substitute: z.string(),
           cue: z.string(),
+          // 問卷選的其他運動才填種類，其他為 none。用字串而不是 enum：模型寫了清單外的值時只當作一般項目，不讓整份課表失敗
+          sport: z.string().describe(`none 或 ${SPORTS.join('、')}`),
         }),
       ),
     }),
@@ -77,6 +80,7 @@ export function describeTrainee(answers: Questionnaire, profile: PlanProfile, lo
       : `${ts.venues[answers.venue].label}（${ts.venues[answers.venue].desc}）`
   const injuries = answers.injuries.length ? join(answers.injuries.map((i) => ts.injuryItems[i])) : '沒有'
   const allergies = answers.allergies.length ? join(answers.allergies.map((a) => ts.allergyItems[a])) : '沒有'
+  const sports = answers.sports.length ? join(answers.sports.map((s) => `${ts.sportItems[s]}（${s}）`)) : '沒有'
 
   return [
     '學員資料',
@@ -91,6 +95,7 @@ export function describeTrainee(answers: Questionnaire, profile: PlanProfile, lo
       answers.days.length ? join(answers.days.map((d) => days[d])) : '都可以，由教練安排'
     }；時段：${ts.times[answers.timeOfDay]}`,
     `- 場地：${venue}`,
+    `- 想排進課表的其他運動：${sports}${answers.sportsNote ? `；補充說明：${answers.sportsNote}` : ''}`,
     `- 傷病：${injuries}${answers.injuryNote ? `；補充說明：${answers.injuryNote}` : ''}`,
     `- 過敏或不能吃：${allergies}${answers.allergyNote ? `；其他：${answers.allergyNote}` : ''}`,
     `- 飲食習慣：${ts.diets[answers.diet]}；平常${ts.eatingOutItems[answers.eatingOut]}`,
@@ -107,7 +112,7 @@ export interface PlanRevision {
 // 「這次想調整的地方」的長度上限
 export const REVISION_NOTE_MAX = 200
 
-// 換一份新的課表時，接在學員資料後面（規則見 system prompt 的「八、換一份新的課表」）
+// 換一份新的課表時，接在學員資料後面（規則見 system prompt 的「九、換一份新的課表」）
 export function describeRevision({ current, note }: PlanRevision): string {
   const days = getMessages('zh-TW').days
   const lines = [
@@ -194,15 +199,20 @@ function toPlan(raw: ParsedOutput | null, stopReason: string | null): GenerateRe
     days: raw.days.map((d) => ({
       ...d,
       notes: clean(d.notes, 8),
-      exercises: d.exercises.slice(0, 12).map(({ muscles, substitute, cue, perSide, ...e }) => ({
-        ...e,
-        sets: clamp(e.sets, 1, 10),
-        restSeconds: clamp(e.restSeconds, 15, 600),
-        ...(perSide ? { perSide: true } : {}),
-        ...(substitute.trim() ? { substitute } : {}),
-        ...(cue.trim() ? { cue: cue.trim().slice(0, 160) } : {}),
-        muscles: Object.fromEntries(muscles.map((m) => [m.muscle, m.weight >= 0.75 ? 1 : 0.5])),
-      })),
+      exercises: d.exercises.slice(0, 12).map(({ muscles, substitute, cue, perSide, sport: rawSport, ...e }) => {
+        const sport = isSport(rawSport) ? rawSport : null
+        return {
+          ...e,
+          sets: clamp(e.sets, 1, 10),
+          restSeconds: clamp(e.restSeconds, 15, 600),
+          ...(perSide ? { perSide: true } : {}),
+          ...(substitute.trim() ? { substitute } : {}),
+          ...(cue.trim() ? { cue: cue.trim().slice(0, 160) } : {}),
+          // 其他運動不計入各肌群的訓練組數（一次滑板或瑜珈不等於某個肌群的一組）
+          ...(sport ? { sport } : {}),
+          muscles: sport ? {} : Object.fromEntries(muscles.map((m) => [m.muscle, m.weight >= 0.75 ? 1 : 0.5])),
+        }
+      }),
     })),
     diet: {
       ...raw.diet,

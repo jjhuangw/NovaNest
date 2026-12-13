@@ -2,6 +2,7 @@
 // 答案之後會整理成文字交給 AI 教練產生課表（見 docs/prompts/personal-trainer.md）。
 import { z } from 'zod'
 import { DAY_KEYS } from './plan'
+import { SPORTS } from './sports'
 import type { Gender } from '@/lib/user/profile'
 
 export const GOALS = ['muscle_gain', 'fat_loss', 'recomp', 'fitness', 'health'] as const
@@ -90,6 +91,9 @@ export const questionnaireSchema = z.object({
   timeOfDay: z.enum(TIMES_OF_DAY),
   venue: z.enum(VENUES),
   equipment: z.array(z.enum(HOME_EQUIPMENT)),
+  // 想排進課表的其他運動（後來新增的題目，舊的答案沒有時為空）；補充說明例如固定哪天、做多久
+  sports: z.array(z.enum(SPORTS)).default([]),
+  sportsNote: shortText.default(null),
   // 空陣列且沒有說明代表沒有傷病
   injuries: z.array(z.enum(INJURIES)),
   injuryNote: shortText,
@@ -113,6 +117,8 @@ export const DEFAULT_ANSWERS: Questionnaire = {
   timeOfDay: 'evening',
   venue: 'gym',
   equipment: [],
+  sports: [],
+  sportsNote: null,
   injuries: [],
   injuryNote: null,
   allergies: [],

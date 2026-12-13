@@ -12,6 +12,7 @@ import { generatePlanAction } from './actions'
 import { BodyShapeFigure } from './body-shape'
 import { GenerateButton } from './generate-button'
 import { SetupWizard } from './wizard'
+import PageHeader from '@/components/page-header'
 
 export const instant = false
 // 產生課表的 server action 在這個頁面執行，模型回應約需 1–2 分鐘
@@ -27,13 +28,7 @@ export default async function SetupPage(props: PageProps<'/training/setup'>) {
 
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-8 sm:py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Plan builder</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{ts.title}</h1>
-          <p className="mt-4 max-w-xl text-base">{ts.intro}</p>
-        </div>
-      </section>
+      <PageHeader eyebrow="Plan builder" title={ts.title} intro={ts.intro} />
 
       {showSummary ? (
         <Summary
@@ -80,6 +75,7 @@ function Summary({
   const days = answers.days.length ? join(DAY_KEYS.filter((d) => answers.days.includes(d)).map((d) => t.days[d])) : ts.daysAny
   const injuries = [...answers.injuries.map((i) => ts.injuryItems[i]), ...(answers.injuryNote ? [answers.injuryNote] : [])]
   const allergies = [...answers.allergies.map((a) => ts.allergyItems[a]), ...(answers.allergyNote ? [answers.allergyNote] : [])]
+  const sports = [...answers.sports.map((s) => ts.sportItems[s]), ...(answers.sportsNote ? [answers.sportsNote] : [])]
 
   const rows: [string, string][] = [
     [ts.summary.goal, ts.goals[answers.goal].label],
@@ -90,6 +86,7 @@ function Summary({
     ],
     [ts.summary.schedule, ts.scheduleSummary(ts.hours(answers.weeklyHours), days, ts.times[answers.timeOfDay])],
     [ts.summary.venue, venue + equipment],
+    [ts.summary.sports, sports.length ? join(sports) : ts.sportsNone],
     [ts.summary.injuries, join(injuries)],
     [ts.summary.diet, [join(allergies), ts.diets[answers.diet], ts.eatingOutItems[answers.eatingOut]].join('・')],
   ]

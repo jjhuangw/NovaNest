@@ -81,7 +81,7 @@ export default function UploadForm({ today }: { today: string }) {
     <form ref={formRef} onSubmit={onSubmit} className="grid gap-6 sm:grid-cols-[200px_1fr]">
       {savedAt && <SavedToast key={savedAt} savedAt={savedAt} message={t.uploaded} />}
 
-      <label className="relative flex aspect-[3/4] cursor-pointer flex-col items-center justify-center overflow-hidden border border-dashed border-foreground/40 bg-stone text-center text-sm text-muted hover:border-foreground">
+      <label className="relative flex aspect-[3/4] w-40 cursor-pointer flex-col justify-self-center sm:w-auto sm:justify-self-stretch items-center justify-center overflow-hidden border border-dashed border-foreground/40 bg-stone text-center text-sm text-muted hover:border-foreground">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- 本機 blob 預覽，不需要最佳化
           <img src={preview} alt={t.preview} className="absolute inset-0 h-full w-full object-cover" />

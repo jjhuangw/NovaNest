@@ -7,10 +7,27 @@ https://unsplash.com/license
 |---|---|---|---|
 | login.jpg | /login | Jared Rice | https://unsplash.com/photos/NTyBbu66_SI |
 | register.jpg | /register | Margaret Young | https://unsplash.com/photos/y1kSml9RFoU |
-| hero.jpg | /dashboard hero | Jonathan Borba | https://unsplash.com/photos/lrQPTQs7nQQ |
+| hero.jpg | / (landing) hero | Jonathan Borba | https://unsplash.com/photos/lrQPTQs7nQQ |
 | training.jpg | /dashboard 今日訓練、/story | John Arano | https://unsplash.com/photos/h4i9G-de7Po |
 | nutrition.jpg | /dashboard 今日營養 | Anna Pelzer | https://unsplash.com/photos/IGfIGP5ONV0 |
 | body.jpg | /dashboard 體態紀錄 | Dane Wetton | https://unsplash.com/photos/AkSJQnem75Y |
+
+## Dashboard weekday covers
+
+`public/images/covers/{mon…sun}.jpg` rotate on /dashboard by weekday (Taiwan time), one sport per day.
+All are free Unsplash photos under the Unsplash License, taken from the images.unsplash.com CDN, which serves
+free photos (Unsplash+ photos are served from plus.unsplash.com instead). unsplash.com pages could not be opened
+from the build environment, so the photographers are not recorded; the source URL identifies each photo.
+
+| File | Subject | Source |
+|---|---|---|
+| mon.jpg | Barbell lift | https://images.unsplash.com/photo-1517836357463-d25dfeac3438 |
+| tue.jpg | Running at sunrise | https://images.unsplash.com/photo-1552674605-db6ffd4facb5 |
+| wed.jpg | Yoga at sunset | https://images.unsplash.com/photo-1544367567-0f2fcb009e0b |
+| thu.jpg | Barbell training | https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5 |
+| fri.jpg | Boxing pad work | https://images.unsplash.com/photo-1517438322307-e67111335449 |
+| sat.jpg | Skateboarding | https://images.unsplash.com/photo-1520045892732-304bc3ac5d8e |
+| sun.jpg | Swimming | https://images.unsplash.com/photo-1530549387789-4c1017266635 |
 
 ## Muscle diagram
 

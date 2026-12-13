@@ -19,6 +19,8 @@ import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
 import { matchLoggedExercises } from '@/lib/training/exercise-match'
 import { getBodyData } from '@/lib/user/profile'
 import { estimateWorkoutCalories } from '@/lib/training/calories'
+import { isTimed } from '@/lib/training/sports'
+import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import { DAY_KEYS } from '@/lib/training/plan'
 import { getActivePlan, pastPlanNames } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
@@ -78,6 +80,10 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
   const weightKg = body.weightKg ?? plan.currentWeightKg
   const calories = log ? estimateWorkoutCalories(log.sets, day.exercises, weightKg) : null
 
+  // 記錄的組對應的課表項目：先比名稱，對不到（當天換了動作）時用位置
+  const plannedFor = (set: LoggedSet) =>
+    day.exercises.find((e) => normalizeExerciseName(e.name) === normalizeExerciseName(set.exerciseName)) ?? day.exercises[set.exerciseIndex]
+
   // 有儲存過的組才能打卡；圖片內容以已儲存的紀錄為準
   const storyCard: StoryCard | null =
     log && log.sets.length > 0 && date <= today
@@ -92,7 +98,7 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
           exercises: groupSets(log.sets).map((sets) => ({
             name: text.exercise(sets[0].exerciseName),
             sets: sets.length,
-            best: bestSet(sets),
+            best: isTimed(plannedFor(sets[0])) ? t.log.minutesValue(sets.reduce((sum, s) => sum + s.reps, 0)) : bestSet(sets),
           })),
           name: session.username,
         }
@@ -119,24 +125,158 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
   return (
     <div>
       <PlanSync planId={active.id} />
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Training log</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{t.log.title}</h1>
-          <p className="mt-4 text-base">{t.log.intro}</p>
-          <dl className="mt-8 grid max-w-2xl grid-cols-3 gap-6">
-            <Stat label={t.log.weekRate} value={formatRate(weekStats.rate)} />
-            <Stat label={t.log.monthRate(month)} value={formatRate(monthStats.rate)} />
-            <Stat label={t.log.monthDays(month)} value={`${monthStats.trainedDays} / ${monthStats.trainingDays}`} />
-          </dl>
-          <Link href="/training/trends" className="mt-6 inline-block text-sm font-semibold underline-offset-4 hover:underline">
-            {t.trends.link} →
-          </Link>
-        </div>
-      </section>
+      <PageHeader eyebrow="Training log" title={t.log.title} intro={t.log.intro}>
+        <HeaderStats>
+          <HeaderStat label={t.log.weekRate} value={formatRate(weekStats.rate)} />
+          <HeaderStat label={t.log.monthRate(month)} value={formatRate(monthStats.rate)} />
+          <HeaderStat label={t.log.monthDays(month)} value={`${monthStats.trainedDays} / ${monthStats.trainingDays}`} />
+        </HeaderStats>
+        <Link href="/training/trends" className="mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
+          {t.trends.link} →
+        </Link>
+      </PageHeader>
 
-      <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <section aria-labelledby="calendar-heading">
+      <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-28 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
+        {/* 手機先顯示當天的紀錄表單（主要操作），月曆與肌群訓練量放在後面；桌機左右並排 */}
+        <section aria-labelledby="log-heading" className="lg:col-start-2 lg:row-start-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="log-heading" className="text-2xl font-bold">
+              {t.log.dayHeading(formatDate(date), t.days[day.day], text.day(day.day).title)}
+            </h2>
+            <nav className="flex gap-4 text-sm font-semibold" aria-label={t.log.switchDate}>
+              <Link href={`/training/log?date=${addDays(date, -1)}`} className="underline-offset-4 hover:underline">
+                {t.log.prevDay}
+              </Link>
+              {date !== today && (
+                <Link href="/training/log" className="underline-offset-4 hover:underline">
+                  {t.common.today}
+                </Link>
+              )}
+              <Link href={`/training/log?date=${addDays(date, 1)}`} className="underline-offset-4 hover:underline">
+                {t.log.nextDay}
+              </Link>
+            </nav>
+          </div>
+
+          {storyCard && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <StoryShare card={storyCard} date={date} fileName={`novanest-${date}.png`} autoOpen={params.share === '1'} canUsePhoto={session.plan === 'pro'} />
+              <span className="text-xs text-muted">{t.log.share.savedOnly}</span>
+            </div>
+          )}
+
+          {savedAt && (
+            <SavedToast
+              key={savedAt}
+              savedAt={savedAt}
+              message={t.log.savedToast(formatDate(date), dayStats.completedSets, dayStats.plannedSets, formatRate(dayStats.rate))}
+            />
+          )}
+
+          {day.exercises.length === 0 ? (
+            <p className="mt-6 bg-stone px-6 py-10 text-center text-muted">{t.log.restDay}</p>
+          ) : date > today ? (
+            <p className="mt-6 bg-stone px-6 py-10 text-center text-muted">{t.log.future}</p>
+          ) : (
+            <RestTimerProvider>
+              {/* key：切換日期時重新掛載，讓 defaultValue 換成該日期的紀錄 */}
+              <form key={date} action={saveWorkoutLogAction} className="mt-6">
+                <input type="hidden" name="date" value={date} />
+                <p className="text-sm">
+                  {completed.before}
+                  <span className="font-bold tabular-nums">{completed.done}</span>
+                  {completed.after}
+                  <span className="font-bold">{formatRate(dayStats.rate)}</span>
+                </p>
+                {calories && (
+                  <div className="mt-2 text-sm">
+                    <p>{t.log.calories(calories.kcal, calories.minutes)}</p>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-muted underline-offset-4 hover:underline">{t.log.caloriesHowLabel}</summary>
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">{t.log.caloriesHow(String(Number(weightKg.toFixed(1))))}</p>
+                    </details>
+                  </div>
+                )}
+
+                <ol className="mt-6 space-y-8">
+                  {day.exercises.map((e, i) => {
+                    // 其他運動與有氧以時間記錄：只填分鐘數，沒有重量
+                    const timed = isTimed(e)
+                    const single = timed && e.sets === 1
+                    return (
+                      <li key={e.name}>
+                        <div className="flex items-baseline justify-between gap-4 border-b border-foreground pb-2">
+                          <h3 className="font-bold">
+                            <span className="mr-3 text-sm text-muted">{String(i + 1).padStart(2, '0')}</span>
+                            {text.exercise(e.name)}
+                          </h3>
+                          <span className="flex shrink-0 items-center gap-3">
+                            <span className="text-sm text-muted">
+                              {timed ? t.training.timedVolume(e.sets, text.reps(e.name, e.reps)) : t.training.volume(e.sets, text.reps(e.name, e.reps), e.perSide)}
+                            </span>
+                            {!single && <RestButton label={text.exercise(e.name)} seconds={e.restSeconds} />}
+                          </span>
+                        </div>
+                        <ExerciseMuscles muscles={e.muscles} gender={gender ?? 'male'} />
+                        {e.cue && <p className="mt-2 text-xs text-muted">{t.training.cue(text.cue(e.name, e.cue)!)}</p>}
+                        {/* 瑜珈、滑板等其他運動沒有「換動作」：依器材建議替代動作不適用 */}
+                        {!e.sport && (
+                          <SwapField
+                            mode="log"
+                            day={day.day}
+                            exerciseIndex={i}
+                            exerciseName={e.name}
+                            exerciseLabel={text.exercise(e.name)}
+                            planSubstitute={text.substitute(e.name, e.substitute)}
+                            defaultValue={swappedName(i, e.name)}
+                          />
+                        )}
+                        <div className={`mt-2 grid ${timed ? 'grid-cols-[3.5rem_1fr]' : 'grid-cols-[3.5rem_1fr_1fr]'} items-center gap-x-3 gap-y-2 text-sm`}>
+                          {!single && (
+                            <>
+                              <span />
+                              {!timed && <span className="text-xs text-muted">{t.log.weight}</span>}
+                              <span className="text-xs text-muted">{timed ? t.log.minutes : t.log.reps}</span>
+                            </>
+                          )}
+                          {Array.from({ length: e.sets }, (_, s) => {
+                            const n = s + 1
+                            return (
+                              <SetRow
+                                key={n}
+                                exerciseIndex={i}
+                                setNumber={n}
+                                reps={e.reps}
+                                prev={setValue(i, n)}
+                                timed={timed}
+                                label={single ? t.log.minutes : undefined}
+                                t={t}
+                              />
+                            )
+                          })}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
+
+                <label className="mt-8 block">
+                  <span className="text-xs font-semibold uppercase tracking-wider">{t.log.notes}</span>
+                  <textarea
+                    name="notes"
+                    rows={3}
+                    defaultValue={log?.notes ?? ''}
+                    placeholder={t.log.notesPlaceholder}
+                    className="mt-2 w-full border border-line bg-surface px-4 py-3 text-sm focus:border-foreground focus:outline-none"
+                  />
+                </label>
+
+                <SubmitButton />
+              </form>
+            </RestTimerProvider>
+          )}
+        </section>
+        <section aria-labelledby="calendar-heading" className="border-t border-line pt-10 lg:col-start-1 lg:row-start-1 lg:border-0 lg:pt-0">
           <div className="flex items-center justify-between">
             <h2 id="calendar-heading" className="text-xl font-bold">
               {t.log.monthTitle(date.slice(0, 4), month)}
@@ -180,122 +320,6 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
           />
         </section>
 
-        <section aria-labelledby="log-heading">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id="log-heading" className="text-2xl font-bold">
-              {t.log.dayHeading(formatDate(date), t.days[day.day], text.day(day.day).title)}
-            </h2>
-            <nav className="flex gap-4 text-sm font-semibold" aria-label={t.log.switchDate}>
-              <Link href={`/training/log?date=${addDays(date, -1)}`} className="underline-offset-4 hover:underline">
-                {t.log.prevDay}
-              </Link>
-              {date !== today && (
-                <Link href="/training/log" className="underline-offset-4 hover:underline">
-                  {t.common.today}
-                </Link>
-              )}
-              <Link href={`/training/log?date=${addDays(date, 1)}`} className="underline-offset-4 hover:underline">
-                {t.log.nextDay}
-              </Link>
-            </nav>
-          </div>
-
-          {storyCard && (
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <StoryShare card={storyCard} date={date} fileName={`novanest-${date}.png`} autoOpen={params.share === '1'} canUsePhoto={session.plan === 'pro'} />
-              <span className="text-xs text-muted">{t.log.share.savedOnly}</span>
-            </div>
-          )}
-
-          {savedAt && (
-            <SavedToast
-              key={savedAt}
-              savedAt={savedAt}
-              message={t.log.savedToast(formatDate(date), dayStats.completedSets, dayStats.plannedSets, formatRate(dayStats.rate))}
-            />
-          )}
-
-          {day.exercises.length === 0 ? (
-            <p className="mt-6 bg-stone px-6 py-10 text-center text-muted">{t.log.restDay}</p>
-          ) : date > today ? (
-            <p className="mt-6 bg-stone px-6 py-10 text-center text-muted">{t.log.future}</p>
-          ) : (
-            <RestTimerProvider>
-              {/* key：切換日期時重新掛載，讓 defaultValue 換成該日期的紀錄 */}
-              <form key={date} action={saveWorkoutLogAction} className="mt-6 pb-28">
-                <input type="hidden" name="date" value={date} />
-                <p className="text-sm">
-                  {completed.before}
-                  <span className="font-bold tabular-nums">{completed.done}</span>
-                  {completed.after}
-                  <span className="font-bold">{formatRate(dayStats.rate)}</span>
-                </p>
-                {calories && (
-                  <div className="mt-2 text-sm">
-                    <p>{t.log.calories(calories.kcal, calories.minutes)}</p>
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-xs text-muted underline-offset-4 hover:underline">{t.log.caloriesHowLabel}</summary>
-                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted">{t.log.caloriesHow(String(Number(weightKg.toFixed(1))))}</p>
-                    </details>
-                  </div>
-                )}
-
-                <ol className="mt-6 space-y-8">
-                  {day.exercises.map((e, i) => (
-                    <li key={e.name}>
-                      <div className="flex items-baseline justify-between gap-4 border-b border-foreground pb-2">
-                        <h3 className="font-bold">
-                          <span className="mr-3 text-sm text-muted">{String(i + 1).padStart(2, '0')}</span>
-                          {text.exercise(e.name)}
-                        </h3>
-                        <span className="flex shrink-0 items-center gap-3">
-                          <span className="text-sm text-muted">{t.training.volume(e.sets, text.reps(e.name, e.reps), e.perSide)}</span>
-                          <RestButton label={text.exercise(e.name)} seconds={e.restSeconds} />
-                        </span>
-                      </div>
-                      <ExerciseMuscles muscles={e.muscles} gender={gender ?? 'male'} />
-                      {e.cue && <p className="mt-2 text-xs text-muted">{t.training.cue(text.cue(e.name, e.cue)!)}</p>}
-                      <SwapField
-                        mode="log"
-                        day={day.day}
-                        exerciseIndex={i}
-                        exerciseName={e.name}
-                        exerciseLabel={text.exercise(e.name)}
-                        planSubstitute={text.substitute(e.name, e.substitute)}
-                        defaultValue={swappedName(i, e.name)}
-                      />
-                      <div className="mt-2 grid grid-cols-[3.5rem_1fr_1fr] items-center gap-x-3 gap-y-2 text-sm">
-                        <span />
-                        <span className="text-xs text-muted">{t.log.weight}</span>
-                        <span className="text-xs text-muted">{t.log.reps}</span>
-                        {Array.from({ length: e.sets }, (_, s) => {
-                          const n = s + 1
-                          const prev = setValue(i, n)
-                          return (
-                            <SetRow key={n} exerciseIndex={i} setNumber={n} reps={e.reps} prev={prev} t={t} />
-                          )
-                        })}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-
-                <label className="mt-8 block">
-                  <span className="text-xs font-semibold uppercase tracking-wider">{t.log.notes}</span>
-                  <textarea
-                    name="notes"
-                    rows={3}
-                    defaultValue={log?.notes ?? ''}
-                    placeholder={t.log.notesPlaceholder}
-                    className="mt-2 w-full border border-line bg-surface px-4 py-3 text-sm focus:border-foreground focus:outline-none"
-                  />
-                </label>
-
-                <SubmitButton />
-              </form>
-            </RestTimerProvider>
-          )}
-        </section>
       </div>
     </div>
   )
@@ -306,6 +330,8 @@ function SetRow({
   setNumber,
   reps,
   prev,
+  timed,
+  label,
   t,
 }: {
   t: Messages
@@ -313,23 +339,28 @@ function SetRow({
   setNumber: number
   reps: string
   prev?: { weightKg: number | null; reps: number }
+  // 以時間記錄：只有分鐘數（存在次數欄位），沒有重量
+  timed: boolean
+  label?: string
 }) {
   const inputClass =
     'w-full border border-line bg-surface px-3 py-2 text-sm tabular-nums placeholder-muted/60 focus:border-foreground focus:outline-none'
   return (
     <>
-      <span className="text-muted">{t.log.setN(setNumber)}</span>
-      <input
-        name={`weight-${exerciseIndex}-${setNumber}`}
-        type="number"
-        inputMode="decimal"
-        min={0}
-        max={1000}
-        step={0.25}
-        defaultValue={prev?.weightKg ?? ''}
-        aria-label={t.log.setWeight(setNumber)}
-        className={inputClass}
-      />
+      <span className="text-muted">{label ?? t.log.setN(setNumber)}</span>
+      {!timed && (
+        <input
+          name={`weight-${exerciseIndex}-${setNumber}`}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={1000}
+          step={0.25}
+          defaultValue={prev?.weightKg ?? ''}
+          aria-label={t.log.setWeight(setNumber)}
+          className={inputClass}
+        />
+      )}
       <input
         name={`reps-${exerciseIndex}-${setNumber}`}
         type="number"
@@ -339,7 +370,7 @@ function SetRow({
         step={1}
         defaultValue={prev?.reps ?? ''}
         placeholder={reps}
-        aria-label={t.log.setReps(setNumber)}
+        aria-label={timed ? t.log.setMinutes(setNumber) : t.log.setReps(setNumber)}
         className={inputClass}
       />
     </>
@@ -356,16 +387,18 @@ const cellStyles: Record<DayStatus, string> = {
 }
 
 function CalendarCell({ day, selected, isToday, t }: { day: DayCompletion; selected: boolean; isToday: boolean; t: Messages }) {
+  // 今天還沒記錄時不算「未訓練」，一天還沒結束
+  const pending = isToday && day.status === 'missed'
   return (
     <Link
       href={`/training/log?date=${day.date}`}
       aria-current={selected ? 'date' : undefined}
       className={`relative flex aspect-square flex-col items-center justify-center text-sm transition-opacity hover:opacity-80 ${
-        cellStyles[day.status]
+        pending ? 'border border-foreground' : cellStyles[day.status]
       } ${selected ? 'outline-2 outline-offset-2 outline-foreground' : ''}`}
     >
       <span className="font-semibold tabular-nums">{Number(day.date.slice(8))}</span>
-      <span className="text-[10px] leading-tight">{day.status === 'rest' ? t.log.restShort : day.rate === null ? '' : formatRate(day.rate)}</span>
+      <span className="text-[10px] leading-tight">{day.status === 'rest' ? t.log.restShort : day.rate === null || pending ? '' : formatRate(day.rate)}</span>
       {isToday && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-accent" aria-label={t.common.today} />}
     </Link>
   )
@@ -377,15 +410,6 @@ function Legend({ className, label }: { className: string; label: string }) {
       <span className={`h-3 w-3 ${className}`} />
       {label}
     </li>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
-    </div>
   )
 }
 

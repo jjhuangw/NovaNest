@@ -32,21 +32,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <I18nProvider locale={locale}>
       <div className="min-h-screen bg-background">
-        <div className="bg-foreground px-4 py-2 text-center text-xs tracking-wider text-background">{t.nav.banner}</div>
-        <nav aria-label={t.nav.main} className="sticky top-0 z-10 border-b border-line bg-background/95 backdrop-blur">
+        {/* 桌機：整列固定在頂部。手機：標誌列隨頁面捲走，只固定下面的分頁列，少占一點畫面 */}
+        <header className="border-b border-line bg-background sm:sticky sm:top-0 sm:z-10 sm:bg-background/95 sm:backdrop-blur">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
             <Link href="/dashboard" className="inline-flex shrink-0 items-center gap-2">
               <span className="h-3 w-3 rounded-full bg-accent" />
               <span className="text-base font-black uppercase tracking-[0.15em] sm:text-lg sm:tracking-[0.2em]">NovaNest</span>
             </Link>
             <div className="flex items-center gap-4 whitespace-nowrap text-sm sm:gap-6">
-              {links.map((l) => (
-                <span key={l.href} className="hidden sm:inline">
-                  <NavLink href={l.href} variant="inline">
+              <nav aria-label={t.nav.main} className="hidden items-center gap-6 sm:flex">
+                {links.map((l) => (
+                  <NavLink key={l.href} href={l.href} variant="inline">
                     {l.label}
                   </NavLink>
-                </span>
-              ))}
+                ))}
+              </nav>
               {session.role === 'admin' && (
                 <NavLink href="/admin" variant="inline">
                   {t.nav.admin}
@@ -60,14 +60,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <LogoutButton />
             </div>
           </div>
-          {/* 手機：主要頁面放在第二列，避免擠在一起 */}
-          <div className="grid grid-cols-4 border-t border-line text-sm sm:hidden">
-            {links.map((l) => (
-              <NavLink key={l.href} href={l.href} variant="tab">
-                {l.label}
-              </NavLink>
-            ))}
-          </div>
+        </header>
+        <nav aria-label={t.nav.main} className="sticky top-0 z-10 grid grid-cols-4 border-b border-line bg-background/95 text-sm backdrop-blur sm:hidden">
+          {links.map((l) => (
+            <NavLink key={l.href} href={l.href} variant="tab">
+              {l.label}
+            </NavLink>
+          ))}
         </nav>
         {LATEST_ANNOUNCEMENT && <WhatsNew version={LATEST_ANNOUNCEMENT.version} items={LATEST_ANNOUNCEMENT.items[locale]} />}
         <main>{children}</main>

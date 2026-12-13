@@ -4,6 +4,7 @@ import { formatDate, isISODate, todayISO } from '@/lib/training/dates'
 import { listPhotos, type PhotoView } from '@/lib/photos/photos'
 import { isPose, POSES, type Pose } from '@/lib/photos/poses'
 import { getI18n } from '@/lib/i18n/server'
+import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import DeleteButton from './delete-button'
 import UploadForm from './upload-form'
 
@@ -50,23 +51,15 @@ export default async function ProgressPage(props: PageProps<'/progress'>) {
 
   return (
     <div>
-      <section className="bg-stone">
-        <div className="mx-auto max-w-6xl px-6 py-12">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-muted">Progress</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{tp.title}</h1>
-          <p className="mt-4 text-base">{tp.intro}</p>
-          <dl className="mt-8 grid max-w-2xl grid-cols-3 gap-6">
-            <Stat label={tp.photos} value={tp.photoCount(photos.length)} />
-            <Stat label={tp.latest} value={photos[0] ? formatDate(photos[0].takenOn) : '—'} />
-            <Stat
-              label={tp.weightChange}
-              value={weightChange === null ? '—' : `${formatSigned(weightChange)} kg`}
-            />
-          </dl>
-        </div>
-      </section>
+      <PageHeader eyebrow="Progress" title={tp.title} intro={tp.intro}>
+        <HeaderStats>
+          <HeaderStat label={tp.photos} value={tp.photoCount(photos.length)} />
+          <HeaderStat label={tp.latest} value={photos[0] ? formatDate(photos[0].takenOn) : '—'} />
+          <HeaderStat label={tp.weightChange} value={weightChange === null ? '—' : `${formatSigned(weightChange)} kg`} />
+        </HeaderStats>
+      </PageHeader>
 
-      <section className="mx-auto max-w-6xl px-6 py-12">
+      <section className="mx-auto max-w-6xl px-6 py-8 sm:py-12">
         <h2 className="text-2xl font-bold">{tp.upload}</h2>
         <div className="mt-6">
           <UploadForm today={today} />
@@ -193,11 +186,3 @@ function CompareCard({ title, photo }: { title: string; photo: PhotoView }) {
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold tabular-nums">{value}</dd>
-    </div>
-  )
-}
