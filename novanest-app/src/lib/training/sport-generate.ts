@@ -42,6 +42,8 @@ const outputSchema = z.object({
           minutes: z.number(),
           distanceKm: z.number().describe('沒有距離時填 0'),
           details: z.array(z.string()),
+          keyPoints: z.array(z.string()),
+          mistakes: z.array(z.string()),
         }),
       ),
       notes: z.array(z.string()),
@@ -200,6 +202,9 @@ export async function generateSportPlan(input: {
 
 type ParsedOutput = z.infer<typeof outputSchema>
 
+// 空的清單不放進課表
+const optionalList = <K extends string>(key: K, items: string[]) => (items.length ? ({ [key]: items } as Record<K, string[]>) : {})
+
 const isIntensity = (v: string): v is Intensity => (INTENSITIES as readonly string[]).includes(v)
 
 export function toSportPlan(sport: ProgramSport, raw: ParsedOutput | null, stopReason: string | null): SportGenerateResult {
@@ -234,6 +239,8 @@ export function toSportPlan(sport: ProgramSport, raw: ParsedOutput | null, stopR
           minutes: clamp(s.minutes, 5, 300),
           ...(sport === 'running' && s.distanceKm >= 0.5 ? { distanceKm: Math.round(Math.min(s.distanceKm, 60) * 10) / 10 } : {}),
           details: clean(s.details, 8),
+          ...optionalList('keyPoints', clean(s.keyPoints ?? [], 4)),
+          ...optionalList('mistakes', clean(s.mistakes ?? [], 3)),
         })),
       }
     }),

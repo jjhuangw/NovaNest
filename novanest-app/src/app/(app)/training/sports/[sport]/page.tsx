@@ -134,6 +134,14 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
           </a>
         </p>
         {program.planLocale && program.planLocale !== locale && <p className="mt-2 text-xs text-muted">{tp.otherLanguage}</p>}
+        {!plan.days.some((d) => d.sessions.some((x) => x.keyPoints?.length)) && (
+          <p className="mt-2 text-xs text-muted">
+            {tp.noKeyPoints}{' '}
+            <a href="#new-sport-plan" className="font-semibold text-foreground underline underline-offset-4">
+              {tp.regenTitle}
+            </a>
+          </p>
+        )}
       </PageHeader>
 
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-8 sm:py-12 lg:grid-cols-[2fr_1fr] lg:gap-12">
@@ -205,6 +213,33 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
                       <li key={d}>{d}</li>
                     ))}
                   </ol>
+                  {Boolean(s.keyPoints?.length || s.mistakes?.length) && (
+                    <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+                      {s.keyPoints && s.keyPoints.length > 0 && (
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase tracking-widest">{tp.keyPoints}</h4>
+                          <ul className="mt-2 space-y-1.5 text-sm leading-relaxed">
+                            {s.keyPoints.map((k) => (
+                              <li key={k} className="flex gap-2">
+                                <span aria-hidden className="text-accent">●</span>
+                                <span>{k}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {s.mistakes && s.mistakes.length > 0 && (
+                        <div>
+                          <h4 className="text-xs font-semibold uppercase tracking-widest">{tp.mistakes}</h4>
+                          <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-muted">
+                            {s.mistakes.map((m) => (
+                              <li key={m}>・{m}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>

@@ -118,6 +118,9 @@ const sessionSchema = z.object({
   distanceKm: z.number().min(0.5).max(60).optional(),
   // 怎麼練：熱身、主課表、配速或招式步驟、收操
   details: list(8),
+  // 動作要點與常見錯誤（「錯誤 → 修正」）。1.11.0 產生的課表沒有，重新產生後才有
+  keyPoints: list(4, 160).optional(),
+  mistakes: list(3, 160).optional(),
 })
 
 const sportDaySchema = z.object({
