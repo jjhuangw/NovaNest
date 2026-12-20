@@ -14,6 +14,8 @@ import { dailyTotals } from '@/lib/nutrition/entries'
 import { formatAmount, UNITS } from '@/lib/nutrition/nutrients'
 import { bodyProfileFrom, dayTargets, progressFor, type NutrientProgress } from '@/lib/nutrition/targets'
 import { getBodyData } from '@/lib/user/profile'
+import { activeSportPlans, getSportPrograms, sportsLoggedOn } from '@/lib/training/sport-program-store'
+import { sportDay } from '@/lib/training/sport-programs'
 
 export const instant = false
 
@@ -26,7 +28,7 @@ export default async function DashboardPage() {
   // 所有查詢一次送出，並同時確認登入狀態
   const {
     session,
-    data: [active, logged, firstLogDate, photoStats, foodTotals, body, { locale, t }],
+    data: [active, logged, firstLogDate, photoStats, foodTotals, body, { locale, t }, programs, sportsDone],
   } = await loadForUser((userId) =>
     Promise.all([
       getActivePlan(userId),
@@ -36,6 +38,8 @@ export default async function DashboardPage() {
       dailyTotals(userId, todayDate, todayDate),
       getBodyData(userId),
       getI18n(),
+      getSportPrograms(userId),
+      sportsLoggedOn(userId, todayDate),
     ]),
   )
   const td = t.dashboard
@@ -56,6 +60,12 @@ export default async function DashboardPage() {
             label: todayStats.status === 'partial' ? td.resume : td.start,
             href: '/training/log',
           }
+
+  // 今天的專項練習（跑步、滑板各自的課表）
+  const todaySports = activeSportPlans(programs).flatMap(({ sport, plan }) => {
+    const session = sportDay(plan, today.day).sessions[0]
+    return session ? [{ sport, session, done: sportsDone.has(sport) }] : []
+  })
 
   const food = foodTotals.get(todayDate)
   const foodTargets = dayTargets(plan, today.day, bodyProfileFrom(body, plan, todayDate))
@@ -79,6 +89,31 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </section>
+
+      {todaySports.length > 0 && (
+        <section aria-label={t.sportPlans.dashboardToday} className="border-b border-line">
+          <ul className="mx-auto flex max-w-6xl flex-col divide-y divide-line px-6 sm:flex-row sm:divide-x sm:divide-y-0">
+            {todaySports.map(({ sport, session, done }) => (
+              <li key={sport} className="flex-1 sm:px-6 sm:first:pl-0">
+                <Link href={`/training/sports/${sport}`} className="group flex items-center justify-between gap-4 py-4">
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold uppercase tracking-widest text-muted">
+                      {t.sportPlans.dashboardToday}・{t.sportPlans.names[sport]}
+                    </span>
+                    <span className="mt-1 block truncate font-semibold">
+                      {session.name}
+                      <span className="font-normal text-muted">・{t.sportPlans.sessionMeta(session.minutes, session.distanceKm ? String(session.distanceKm) : null)}</span>
+                    </span>
+                  </span>
+                  <span className={`shrink-0 text-xs font-semibold uppercase tracking-widest ${done ? 'text-muted' : 'group-hover:underline underline-offset-4'}`}>
+                    {done ? `✓ ${t.sportPlans.dashboardDone}` : `${t.sportPlans.dashboardLog} →`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-label={td.overview} className="mx-auto grid max-w-6xl gap-4 px-6 py-8 sm:grid-cols-3 sm:py-12">
         <Card href="/training/log" title={td.weekTitle} cta={td.weekCta}>

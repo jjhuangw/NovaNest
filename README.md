@@ -34,7 +34,7 @@ App 的 AI 功能都用 Vercel 環境變數 `ANTHROPIC_API_KEY`，包括課表�
 
 本機開發時，把 key 寫在 `novanest-app/.env.local`（`ANTHROPIC_API_KEY=...`）。這個檔案不會進 git，請不要 commit，也不要貼到聊天或 issue 裡。
 
-換的是 Sonnet 模型版本、不是 key 的話，改程式裡的模型常數：`PLAN_MODEL`（`src/lib/training/generate.ts`）、`GUIDE_MODEL`（`exercise-guide.ts`）、`TRANSLATE_MODEL`（`plan-translation.ts`）、`SWAP_MODEL`（`exercise-swap.ts`），以及飲食分析的 `MODEL`（`src/lib/nutrition/analyze.ts`）。改完再到 `src/lib/ai/pricing.ts` 加上新模型的價格，後台的費用估算才會正確。
+換的是 Sonnet 模型版本、不是 key 的話，改程式裡的模型常數：`PLAN_MODEL`（`src/lib/training/generate.ts`）、`GUIDE_MODEL`（`exercise-guide.ts`）、`TRANSLATE_MODEL`（`plan-translation.ts`）、`SWAP_MODEL`（`exercise-swap.ts`）、`SPORT_PLAN_MODEL`（`sport-generate.ts`），以及飲食分析的 `MODEL`（`src/lib/nutrition/analyze.ts`）。改完再到 `src/lib/ai/pricing.ts` 加上新模型的價格，後台的費用估算才會正確。
 
 其他 key 一樣在 Vercel 的 **Environment Variables** 修改，改完都要 Redeploy：
 
@@ -125,6 +125,27 @@ Threads：
 - 教練依 system prompt 的「四、其他運動」把選的運動排成課表上的項目：`sets` 1、`reps` 寫時間（例如「45 分鐘」）、`sport` 為運動代號、`muscles` 留空（不計入肌群訓練量），並安排恢復（例如滑板、跑步不排在腿部大重量的前一天）與支援這些運動的重量訓練重點
 - 以時間記錄的項目（有 `sport`，或次數寫成「分鐘」的有氧）在訓練紀錄只填分鐘數、不填重量；其他運動沒有「換動作」與動作說明。只有瑜珈或皮拉提斯（MET 比重量訓練低）的日子，飲食目標以休息日的活動係數計算
 - 舊的問卷答案沒有這一題時視為沒有選；不需要資料庫變更
+
+## 專項課表（跑步、滑板）
+
+- 入口：`/training/sports`，從課表頁標題區的「專項課表」連結進入。每種運動各有自己的頁面 `/training/sports/running`、`/training/sports/skateboarding`，和重量訓練課表分開存放、分開記錄
+- 每種運動有自己的問卷：
+  - 跑步：目標選比賽（5K、10K、半馬、全馬，可填比賽日期與目標成績）或基礎體能／減脂；另外填程度、最近每週跑量
+  - 滑板：目標選學招式（可填想學的招式）或通勤／休閒；另外填程度、場地、護具
+  - 兩種都要填每週次數、每次時間、可以練的日子、傷病與補充說明
+  - 選項與驗證格式在 `src/lib/training/sport-programs.ts`
+- 教練：跑步教練、滑板教練的 system prompt 在 `src/lib/training/sport-coach-prompts.ts`，內容與 `docs/prompts/sport-coaches.md` 一致，修改時兩邊一起更新
+  - 產生課表時會附上使用者目前的重量訓練課表（範例課表不算），教練會避開腿部大重量訓練的當天與隔天
+  - 重新產生重量訓練課表時，訓練教練也會收到專項課表每天的練習，不會把跑步或滑板重複排進重量訓練課表
+- 課表內容：整份的週數、各階段（第幾週、重點、每週怎麼調整），以及第一個階段的一週課表。每天最多 2 項練習，每項有強度、時間、距離（只有跑步）與步驟
+  - 重新產生時，教練會延續目前的課表，並參考「這次想調整的地方」；新課表會覆蓋舊的
+  - 次數和重量訓練課表共用「產生課表」的額度。AI 用量記為 `sport_plan`，後台會分開統計
+- 紀錄：每種運動每天一筆，記時間、距離（跑步）、自覺強度 1–5 與備註。頁面目前只能記錄今天，伺服器端接受最近 14 天的日期
+  - 熱量以 MET × 體重 × 時間估算：跑步有距離時依配速（Compendium 2011，6.4–16.1 km/h），沒有距離時用 8.3；滑板用 5.0，強度 4–5 時用 6.0
+  - 專項練習的熱量目前不會加到飲食目標
+- 首頁封面下方會列出今天的專項練習，並顯示是否已記錄
+- 「停用這個專項」會刪除問卷與課表，練習紀錄會保留
+- **需要執行 `0010_sport_programs.sql`**，會建立 `sport_programs` 與 `sport_logs` 兩張表。部署前後執行都可以：還沒執行時，專項課表頁會顯示尚未啟用，其他功能照常運作
 
 ## 首頁與版面
 

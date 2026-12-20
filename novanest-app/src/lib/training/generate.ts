@@ -6,10 +6,10 @@ import type { Locale } from '@/lib/i18n/config'
 import { getMessages } from '@/lib/i18n/messages'
 import { recordAiUsage } from '@/lib/ai/usage'
 import type { Gender } from '@/lib/user/body'
-import { DAY_KEYS, DIET_MEALS, MUSCLES, type TrainingPlan } from './plan'
+import { DAY_KEYS, DIET_MEALS, MUSCLES, type DayKey, type TrainingPlan } from './plan'
 import { trainingPlanSchema } from './plan-schema'
 import { CURRENT_SHAPES, findShape, TARGET_SHAPES, type Questionnaire } from './questionnaire'
-import { isSport, SPORTS } from './sports'
+import { isSport, SPORTS, type Sport } from './sports'
 import { TRAINER_SYSTEM_PROMPT } from './trainer-prompt'
 
 export const PLAN_MODEL = 'claude-sonnet-5-5'
@@ -65,7 +65,13 @@ export interface PlanProfile {
 const LANGUAGE: Record<Locale, string> = { 'zh-TW': '繁體中文（台灣）', en: 'English' }
 
 // 把問卷整理成給教練看的學員資料（固定用中文標籤，輸出語言另外指定）
-export function describeTrainee(answers: Questionnaire, profile: PlanProfile, locale: Locale): string {
+// 另外有專項教練的課表（跑步、滑板）：不再排進這份課表，只告訴教練哪幾天有專項練習與強度
+export interface OtherProgram {
+  sport: Sport
+  sessions: { day: DayKey; name: string; hard: boolean }[]
+}
+
+export function describeTrainee(answers: Questionnaire, profile: PlanProfile, locale: Locale, others: OtherProgram[] = []): string {
   const ts = getMessages('zh-TW').setup
   const days = getMessages('zh-TW').days
   const join = (items: string[]) => items.join('、')
@@ -80,7 +86,15 @@ export function describeTrainee(answers: Questionnaire, profile: PlanProfile, lo
       : `${ts.venues[answers.venue].label}（${ts.venues[answers.venue].desc}）`
   const injuries = answers.injuries.length ? join(answers.injuries.map((i) => ts.injuryItems[i])) : '沒有'
   const allergies = answers.allergies.length ? join(answers.allergies.map((a) => ts.allergyItems[a])) : '沒有'
-  const sports = answers.sports.length ? join(answers.sports.map((s) => `${ts.sportItems[s]}（${s}）`)) : '沒有'
+  const separate = new Set(others.map((o) => o.sport))
+  const listed = answers.sports.filter((s) => !separate.has(s))
+  const sports = listed.length ? join(listed.map((s) => `${ts.sportItems[s]}（${s}）`)) : '沒有'
+  const otherLines = others.map(
+    (o) =>
+      `- 另有${ts.sportItems[o.sport]}教練的專項課表（不要排進這份課表；腿部大重量訓練不要排在高強度專項練習的前一天）：${
+        o.sessions.length ? join(o.sessions.map((s) => `${days[s.day]} ${s.name}${s.hard ? '（高強度）' : ''}`)) : '這週沒有練習'
+      }`,
+  )
 
   return [
     '學員資料',
@@ -96,6 +110,7 @@ export function describeTrainee(answers: Questionnaire, profile: PlanProfile, lo
     }；時段：${ts.times[answers.timeOfDay]}`,
     `- 場地：${venue}`,
     `- 想排進課表的其他運動：${sports}${answers.sportsNote ? `；補充說明：${answers.sportsNote}` : ''}`,
+    ...otherLines,
     `- 傷病：${injuries}${answers.injuryNote ? `；補充說明：${answers.injuryNote}` : ''}`,
     `- 過敏或不能吃：${allergies}${answers.allergyNote ? `；其他：${answers.allergyNote}` : ''}`,
     `- 飲食習慣：${ts.diets[answers.diet]}；平常${ts.eatingOutItems[answers.eatingOut]}`,
@@ -141,6 +156,7 @@ export async function generatePlan(
   profile: PlanProfile,
   locale: Locale,
   revision?: PlanRevision,
+  others: OtherProgram[] = [],
 ): Promise<GenerateResult> {
   if (!isGeneratorConfigured()) return { ok: false, reason: 'unconfigured' }
   client ??= new Anthropic()
@@ -160,7 +176,7 @@ export async function generatePlan(
         messages: [
           {
             role: 'user',
-            content: [describeTrainee(answers, profile, locale), ...(revision ? [describeRevision(revision)] : [])].join('\n\n'),
+            content: [describeTrainee(answers, profile, locale, others), ...(revision ? [describeRevision(revision)] : [])].join('\n\n'),
           },
         ],
       },

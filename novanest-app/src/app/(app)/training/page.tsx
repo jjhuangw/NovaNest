@@ -79,6 +79,10 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
         </HeaderStats>
         <p className="mt-4 text-xs text-muted">
           {active.createdAt ? t.training.generatedOn(formatDate(isoDateOf(active.createdAt))) : t.training.sampleNotice}
+          {' · '}
+          <Link href="/training/sports" className="font-semibold text-foreground underline underline-offset-4">
+            {t.sportPlans.hubLink}
+          </Link>
           {regenerate && (
             <>
               {' · '}

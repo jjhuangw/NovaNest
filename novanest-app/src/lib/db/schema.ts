@@ -138,7 +138,7 @@ export const aiUsage = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-    // 'plan' | 'plan_translate' | 'food_photo' | 'food_label' | 'food_name' | 'exercise_guide' | 'exercise_swap'，見 lib/ai/usage.ts
+    // 'plan' | 'plan_translate' | 'food_photo' | 'food_label' | 'food_name' | 'exercise_guide' | 'exercise_swap' | 'sport_plan'，見 lib/ai/usage.ts
     feature: text('feature').notNull(),
     // 實際回應的模型（可能是 fallback 後的模型）
     model: text('model').notNull(),
@@ -225,6 +225,49 @@ export const exerciseSwaps = pgTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.exerciseKey, t.equipmentKey] })],
+).enableRLS()
+
+// 專項課表（跑步、滑板）：每位使用者每種運動一筆，存問卷答案與目前的課表（重新產生時覆蓋）。
+// answers 為 SportAnswers、plan 為 SportPlan（lib/training/sport-programs.ts），讀出時驗證；還沒產生課表時 plan 為 null。
+export const sportPrograms = pgTable(
+  'sport_programs',
+  {
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    sport: text('sport').notNull(),
+    answers: jsonb('answers').notNull(),
+    answersUpdatedAt: timestamp('answers_updated_at').defaultNow().notNull(),
+    plan: jsonb('plan'),
+    // 課表文字使用的語言與模型
+    locale: text('locale'),
+    model: text('model'),
+    planCreatedAt: timestamp('plan_created_at'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.sport] })],
+).enableRLS()
+
+// 專項練習的紀錄：每位使用者每種運動每天一筆（時間、距離、感覺多累），熱量在顯示時依體重估算。
+export const sportLogs = pgTable(
+  'sport_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .references(() => users.id, { onDelete: 'cascade' })
+      .notNull(),
+    sport: text('sport').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    // 記錄當下課表上的練習名稱（之後課表重新產生也看得懂）；沒有排練習的日子為 null
+    sessionName: text('session_name'),
+    minutes: integer('minutes').notNull(),
+    distanceKm: numeric('distance_km', { precision: 6, scale: 2 }),
+    // 自覺強度 1–5（1 很輕鬆、5 非常累）
+    effort: integer('effort'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('sport_logs_user_sport_date_idx').on(t.userId, t.sport, t.date)],
 ).enableRLS()
 
 export type User = typeof users.$inferSelect

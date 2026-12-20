@@ -18,7 +18,8 @@ export const LIMIT_GROUPS = ['food_image', 'food_name', 'plan', 'plan_translate'
 export type LimitGroup = (typeof LIMIT_GROUPS)[number]
 
 const GROUP_FEATURES: Record<LimitGroup, AiFeature[]> = {
-  plan: ['plan'],
+  // 專項課表（跑步、滑板）和重量訓練課表共用「產生課表」的次數
+  plan: ['plan', 'sport_plan'],
   plan_translate: ['plan_translate'],
   food_image: ['food_photo', 'food_label'],
   food_name: ['food_name'],
@@ -28,6 +29,7 @@ const GROUP_FEATURES: Record<LimitGroup, AiFeature[]> = {
 
 export function limitGroupOf(feature: AiFeature): LimitGroup {
   if (feature === 'food_photo' || feature === 'food_label') return 'food_image'
+  if (feature === 'sport_plan') return 'plan'
   return feature
 }
 

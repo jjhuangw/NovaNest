@@ -12,6 +12,25 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.11.0',
+    date: '2026-12-20',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '新增專項課表：跑步與滑板各有自己的教練（課表頁 →「專項課表」）。填寫專項問卷（目標、程度、每週次數與時間），教練就會排出專屬的週期課表',
+        '跑步：可選比賽（5K、10K、半馬、全馬，依比賽日期倒推週期）或基礎體能／減脂，每次練習附配速與距離；滑板：可選學招式或通勤／休閒滑行，招式拆成分解步驟',
+        '專項教練會參考你的重量訓練課表，避開腿部重訓的當天與隔天；重新產生重量訓練課表時，也不會再把跑步或滑板重複排進去',
+        '在專項課表頁記錄每次練習的時間、距離與感覺多累，自動估算配速與消耗熱量；首頁會顯示今天的專項練習',
+      ],
+      en: [
+        'New sport plans: running and skateboarding each have their own coach (Plan → Sport plans). Answer a short questionnaire about your goal, level and time, and your coach builds a plan with phases',
+        'Running: train for a race (5K to marathon, planned back from race day) or for fitness and fat loss, with pace and distance for every session. Skateboarding: learn tricks or ride for commuting and fun, with each trick broken into steps',
+        'Sport coaches work around your training plan and avoid hard sessions on and after leg days. When your training plan is rebuilt, running and skateboarding are no longer added to it twice',
+        'Log time, distance and effort for each session to see your pace and calories burned. Today’s sport session now appears on the home screen',
+      ],
+    },
+  },
+  {
     version: '1.10.0',
     date: '2026-12-13',
     announce: true,
