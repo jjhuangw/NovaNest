@@ -21,6 +21,27 @@ npm run admin:set-role -- you@example.com admin   # 取消管理員：最後改�
 
 AI 費用依 `src/lib/ai/pricing.ts` 的價目表估算，換模型時記得更新；實際金額以 Anthropic Console 帳單為準。
 
+## 更新 Anthropic API key（Sonnet）
+
+App 的 AI 功能都用 Vercel 環境變數 `ANTHROPIC_API_KEY`，包括課表、飲食分析、翻譯、動作說明和替代動作建議。key 只存在 Vercel，不放在程式碼或 git 裡。
+
+1. 建立新的 key：到 Anthropic Console（console.anthropic.com）→ **API Keys** → **Create Key**，然後複製 key。
+2. 打開 Vercel 的 NovaNest 專案 → **Settings** → **Environment Variables**。
+3. 在 `ANTHROPIC_API_KEY` 右邊點 **⋯** → **Edit**，貼上新的 key。確認有勾 **Production**（Preview 也要用的話一起勾），再按 **Save**。
+4. **重新部署後新的 key 才會生效**：到 **Deployments**，在最新一筆點 **⋯** → **Redeploy**。
+5. 部署完成後試一次 AI 功能，例如打開一個還沒有說明的動作，看「怎麼做・怎麼發力」能不能正常產生。如果畫面顯示「缺少 ANTHROPIC_API_KEY」，就是變數沒存到 Production，或還沒 Redeploy。
+6. 確認可以用之後，回 Anthropic Console 刪掉舊的 key。如果是因為舊 key 外流才換，建好新的 key 就馬上刪。
+
+本機開發時，把 key 寫在 `novanest-app/.env.local`（`ANTHROPIC_API_KEY=...`）。這個檔案不會進 git，請不要 commit，也不要貼到聊天或 issue 裡。
+
+換的是 Sonnet 模型版本、不是 key 的話，改程式裡的模型常數：`PLAN_MODEL`（`src/lib/training/generate.ts`）、`GUIDE_MODEL`（`exercise-guide.ts`）、`TRANSLATE_MODEL`（`plan-translation.ts`）、`SWAP_MODEL`（`exercise-swap.ts`），以及飲食分析的 `MODEL`（`src/lib/nutrition/analyze.ts`）。改完再到 `src/lib/ai/pricing.ts` 加上新模型的價格，後台的費用估算才會正確。
+
+其他 key 一樣在 Vercel 的 **Environment Variables** 修改，改完都要 Redeploy：
+
+- `SUPABASE_SERVICE_ROLE_KEY`：體態照片的儲存空間用，到 Supabase → **Project Settings** → **API** 重新產生
+- `DATABASE_URL`：資料庫連線字串。在 Supabase → **Project Settings** → **Database** 重設密碼後，要一起更新
+- `JWT_SECRET`：登入用的密鑰。換掉後所有使用者都會被登出
+
 ## 打卡分享（IG 限時動態、Threads）
 
 訓練紀錄頁儲存當天紀錄後，會出現「打卡分享」按鈕，開啟打卡圖編輯器（1080×1920）：
