@@ -20,6 +20,7 @@ export default function RegeneratePlan({
   quota,
   blocked,
   noteMax,
+  suggestedNote,
 }: {
   facts: RegenerateFact[]
   // 還能產生幾次的說明（管理員為不受限制的說明）
@@ -27,11 +28,13 @@ export default function RegeneratePlan({
   // 次數用完時的說明（含何時可以再產生）；還有次數時為 null
   blocked: string | null
   noteMax: number
+  // 體態頁教練分析建議的調整，預先填入，可以修改
+  suggestedNote: string | null
 }) {
   const { t } = useI18n()
   const tr = t.training.regenerate
   const [state, formAction] = useActionState<RegenerateState, FormData>(regeneratePlanAction, null)
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(suggestedNote?.slice(0, noteMax) ?? '')
 
   return (
     <section id="new-plan" aria-labelledby="new-plan-heading" className="scroll-mt-16 border-t border-line">
@@ -73,10 +76,11 @@ export default function RegeneratePlan({
           <label htmlFor="new-plan-note" className="text-xs font-semibold uppercase tracking-wider">
             {tr.noteLabel}
           </label>
+          {suggestedNote && <p className="mt-2 text-xs leading-relaxed text-muted">{tr.fromAnalysis}</p>}
           <textarea
             id="new-plan-note"
             name="note"
-            rows={3}
+            rows={suggestedNote ? 7 : 3}
             maxLength={noteMax}
             value={note}
             onChange={(e) => setNote(e.target.value)}

@@ -5,6 +5,7 @@ import { loadForUser, type Session } from '@/lib/auth/session'
 import { getQuestionnaire } from '@/lib/training/questionnaire-store'
 import { SavedToast } from '@/components/form-feedback'
 import { DAY_KEYS, formatDuration, isDayKey, type DietAdvice } from '@/lib/training/plan'
+import { getBodyAnalysis } from '@/lib/photos/analysis-store'
 import { REVISION_NOTE_MAX } from '@/lib/training/generate'
 import type { Questionnaire } from '@/lib/training/questionnaire'
 import { getBodyData, type BodyData } from '@/lib/user/profile'
@@ -29,14 +30,14 @@ export const instant = false
 export const maxDuration = 300
 
 export default async function TrainingPage(props: PageProps<'/training'>) {
-  const { day, generated, translate, plan: planParam } = await props.searchParams
+  const { day, generated, translate, plan: planParam, from } = await props.searchParams
   // 「今天」必須依每次請求計算，不能在預先渲染時決定
   await connection()
   const today = todayKey()
   const selected = isDayKey(day) ? day : today
   const {
     session,
-    data: [{ locale, t }, questionnaire, active, guides, body, limits, planUses],
+    data: [{ locale, t }, questionnaire, active, guides, body, limits, planUses, bodyAnalysis],
   } = await loadForUser((userId) =>
     Promise.all([
       getI18n(),
@@ -50,6 +51,8 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
       getBodyData(userId),
       getAiLimits(),
       getUsageTimes(userId, 'plan'),
+      // 從體態頁的教練分析過來時，把建議的調整帶進表單
+      from === 'analysis' ? getBodyAnalysis(userId) : null,
     ]),
   )
   const { plan } = active
@@ -287,7 +290,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
         </div>
       </section>
 
-      {regenerate && <RegeneratePlan {...regenerate} noteMax={REVISION_NOTE_MAX} />}
+      {regenerate && <RegeneratePlan {...regenerate} noteMax={REVISION_NOTE_MAX} suggestedNote={bodyAnalysis?.saved?.analysis.planNote ?? null} />}
     </div>
   )
 }

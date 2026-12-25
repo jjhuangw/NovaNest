@@ -125,7 +125,7 @@ export interface PlanRevision {
 }
 
 // 「這次想調整的地方」的長度上限
-export const REVISION_NOTE_MAX = 200
+export const REVISION_NOTE_MAX = 400
 
 // 換一份新的課表時，接在學員資料後面（規則見 system prompt 的「九、換一份新的課表」）
 export function describeRevision({ current, note }: PlanRevision): string {

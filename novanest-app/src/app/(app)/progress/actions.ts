@@ -10,6 +10,8 @@ import { jpegSize } from '@/lib/photos/jpeg'
 import { MAX_EDGE, MAX_UPLOAD_BYTES, MIN_EDGE } from '@/lib/photos/limits'
 import { isPose } from '@/lib/photos/poses'
 import { storageConfigProblem } from '@/lib/photos/storage'
+import { deleteBodyAnalysis } from '@/lib/photos/analysis-store'
+import { runBodyAnalysis } from '@/lib/photos/run-analysis'
 import { getI18n } from '@/lib/i18n/server'
 
 export type UploadResult = { ok: true } | { ok: false; error: string }
@@ -81,5 +83,37 @@ export async function deletePhotoAction(formData: FormData) {
   if (typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)) {
     await deletePhoto(session.userId, id)
   }
+  revalidatePath('/progress')
+}
+
+export type AnalyzeState = { error: string } | null
+
+export async function analyzePhotosAction(_prev: AnalyzeState, formData: FormData): Promise<AnalyzeState> {
+  const session = await getSession()
+  if (!session) redirect('/login')
+  const { t } = await getI18n()
+  const te = t.bodyAnalysis.errors
+  // 照片會傳給 AI 服務，沒有同意就不分析
+  if (formData.get('consent') !== '1') return { error: te.consent }
+
+  const outcome = await runBodyAnalysis(session)
+  if (outcome.ok) {
+    revalidatePath('/progress')
+    return null
+  }
+  if (outcome.reason === 'limit') {
+    const personal = outcome.limit.reason === 'daily' || outcome.limit.reason === 'monthly'
+    return { error: `${te.limits[outcome.limit.reason]}${personal && outcome.limit.plan === 'free' ? t.aiLimit.upgrade : ''}` }
+  }
+  // 照片無法分析時也用掉一次，更新畫面上的剩餘次數
+  if (outcome.reason === 'unusable') revalidatePath('/progress')
+  if (outcome.reason === 'unusable') return { error: outcome.tip ? `${te.unusable}${outcome.tip}` : te.unusableDefault }
+  return { error: te[outcome.reason] }
+}
+
+export async function deleteAnalysisAction() {
+  const session = await getSession()
+  if (!session) redirect('/login')
+  await deleteBodyAnalysis(session.userId)
   revalidatePath('/progress')
 }

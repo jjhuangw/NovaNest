@@ -4,6 +4,7 @@ import { and, desc, eq, gte } from 'drizzle-orm'
 import { db } from '@/lib/db/client'
 import { sportLogs, sportPrograms } from '@/lib/db/schema'
 import { isLocale, type Locale } from '@/lib/i18n/config'
+import type { OtherProgram } from './generate'
 import {
   isProgramSport,
   PROGRAM_SPORTS,
@@ -67,6 +68,14 @@ export function activeSportPlans(result: SportProgramsResult): { sport: ProgramS
     const plan = result.programs.get(sport)?.plan
     return plan ? [{ sport, plan }] : []
   })
+}
+
+// 專項課表每天的練習，給重量訓練教練與體態分析參考
+export async function getOtherPrograms(userId: string): Promise<OtherProgram[]> {
+  return activeSportPlans(await getSportPrograms(userId)).map(({ sport, plan }) => ({
+    sport,
+    sessions: plan.days.flatMap((d) => d.sessions.map((s) => ({ day: d.day, name: s.name, hard: s.intensity === 'hard' || s.intensity === 'long' }))),
+  }))
 }
 
 export async function saveSportAnswers(userId: string, answers: SportAnswers) {

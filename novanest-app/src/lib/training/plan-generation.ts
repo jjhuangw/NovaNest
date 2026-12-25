@@ -7,7 +7,7 @@ import { todayISO } from './dates'
 import { generatePlan, PLAN_MODEL, type PlanRevision } from './generate'
 import { savePlan } from './plan-store'
 import { getQuestionnaire } from './questionnaire-store'
-import { activeSportPlans, getSportPrograms } from './sport-program-store'
+import { getOtherPrograms } from './sport-program-store'
 
 export type GenerateOutcome =
   | { ok: true }
@@ -19,7 +19,7 @@ export type GenerateOutcome =
 // revision：在課表頁換一份新的課表時，附上目前的課表與學員這次想調整的地方
 export async function generateAndSavePlan(session: Session, revision?: PlanRevision): Promise<GenerateOutcome> {
   const userId = session.userId
-  const [saved, body, locale, programs] = await Promise.all([getQuestionnaire(userId), getBodyData(userId), getLocale(), getSportPrograms(userId)])
+  const [saved, body, locale, others] = await Promise.all([getQuestionnaire(userId), getBodyData(userId), getLocale(), getOtherPrograms(userId)])
   if (!saved || !body.gender || body.heightCm === null || body.weightKg === null) return { ok: false, reason: 'incomplete' }
 
   const limit = await checkAiLimit(session, 'plan')
@@ -37,10 +37,7 @@ export async function generateAndSavePlan(session: Session, revision?: PlanRevis
     },
     locale,
     revision,
-    activeSportPlans(programs).map(({ sport, plan }) => ({
-      sport,
-      sessions: plan.days.flatMap((d) => d.sessions.map((s) => ({ day: d.day, name: s.name, hard: s.intensity === 'hard' || s.intensity === 'long' }))),
-    })),
+    others,
   )
   if (!result.ok) return { ok: false, reason: result.reason }
 

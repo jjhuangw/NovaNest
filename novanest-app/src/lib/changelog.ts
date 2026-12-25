@@ -12,6 +12,23 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.12.0',
+    date: '2026-12-25',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '新增教練分析（體態頁）：AI 教練對照你的訓練目標看前後照片，再參考最近的訓練、體重與飲食紀錄，告訴你目前的進展',
+        '分析會附上課表調整建議，可以一鍵帶到課表頁，確認或修改後再產生新的課表',
+        '照片只有在你勾選同意後才會傳給 AI 服務分析；分析結果可以隨時刪除',
+      ],
+      en: [
+        'New coach analysis on the Body progress page: your AI coach compares your photos with your training goal, along with recent workouts, weight and food logs, and tells you how you’re progressing',
+        'Each analysis can suggest plan changes. Take them to your plan in one tap, then review or edit them before generating a new plan',
+        'Photos are sent to an AI service only after you agree, and you can delete the analysis at any time',
+      ],
+    },
+  },
+  {
     version: '1.11.0',
     date: '2026-12-20',
     announce: true,

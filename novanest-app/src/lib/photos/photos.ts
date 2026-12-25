@@ -1,4 +1,5 @@
 import 'server-only'
+import { unstable_rethrow } from 'next/navigation'
 import { and, desc, eq } from 'drizzle-orm'
 import { db } from '@/lib/db/client'
 import { bodyPhotos } from '@/lib/db/schema'
@@ -12,6 +13,29 @@ export interface PhotoView {
   weightKg: number | null
   notes: string | null
   url: string | null
+}
+
+export interface PhotoRecord {
+  takenOn: string
+  pose: Pose
+  weightKg: number | null
+  storagePath: string
+}
+
+// 依拍攝日期新到舊列出，不產生網址（給教練分析挑照片用）
+export async function listPhotoRecords(userId: string): Promise<PhotoRecord[]> {
+  const rows = await db
+    .select({ takenOn: bodyPhotos.takenOn, pose: bodyPhotos.pose, weightKg: bodyPhotos.weightKg, storagePath: bodyPhotos.storagePath })
+    .from(bodyPhotos)
+    .where(eq(bodyPhotos.userId, userId))
+    .orderBy(desc(bodyPhotos.takenOn), desc(bodyPhotos.createdAt))
+  return rows.map((r) => ({ ...r, pose: isPose(r.pose) ? r.pose : 'front', weightKg: r.weightKg === null ? null : Number(r.weightKg) }))
+}
+
+export async function downloadPhoto(path: string): Promise<Uint8Array> {
+  const { data, error } = await storage().download(path)
+  if (error) throw error
+  return new Uint8Array(await data.arrayBuffer())
 }
 
 // 依拍攝日期新到舊列出，並附上短效簽章網址
@@ -33,6 +57,8 @@ export async function listPhotos(userId: string): Promise<PhotoView[]> {
     if (error) throw error
     urls = new Map(data.map((d) => [d.path, d.signedUrl]))
   } catch (e) {
+    // Next.js 結束預先渲染時會中斷 fetch，Supabase 把它包在 originalError，要交還給 Next.js 處理
+    unstable_rethrow((e as { originalError?: unknown }).originalError ?? e)
     console.error('Signing photo URLs failed', e)
   }
 

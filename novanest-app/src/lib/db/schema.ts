@@ -79,6 +79,20 @@ export const bodyPhotos = pgTable(
   (t) => [index('body_photos_user_taken_idx').on(t.userId, t.takenOn)],
 ).enableRLS()
 
+// 體態照片的教練分析：每位使用者只保留最新一份文字結果（見 src/lib/photos/analysis.ts）。
+export const bodyAnalyses = pgTable('body_analyses', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  result: jsonb('result').notNull(),
+  // 分析的照片中最近的日期，以及拿來比較的最早日期（沒有比較時為 null）
+  photoDate: date('photo_date', { mode: 'string' }).notNull(),
+  baselineDate: date('baseline_date', { mode: 'string' }),
+  locale: text('locale').notNull(),
+  model: text('model').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}).enableRLS()
+
 // 飲食紀錄：一列即一項食物，營養素一律存「實際吃下的總量」（已乘上份數）。
 // 照片只用來分析，不會儲存。
 export const foodEntries = pgTable(

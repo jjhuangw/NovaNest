@@ -1,14 +1,23 @@
 /* eslint-disable @next/next/no-img-element -- 私有照片使用短效簽章網址，不經過圖片最佳化 */
 import { loadForUser } from '@/lib/auth/session'
-import { formatDate, isISODate, todayISO } from '@/lib/training/dates'
+import { formatDate, isISODate, isoDateOf, todayISO } from '@/lib/training/dates'
 import { listPhotos, type PhotoView } from '@/lib/photos/photos'
 import { isPose, POSES, type Pose } from '@/lib/photos/poses'
 import { getI18n } from '@/lib/i18n/server'
 import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
+import { allowanceStatus, getAiLimits, getUsageTimes } from '@/lib/ai/limits'
+import { MIN_ANALYSIS_AGE } from '@/lib/photos/analysis'
+import { getBodyAnalysis } from '@/lib/photos/analysis-store'
+import { getActivePlan } from '@/lib/training/plan-store'
+import { getQuestionnaire } from '@/lib/training/questionnaire-store'
+import { getBodyData } from '@/lib/user/profile'
+import AnalysisSection from './analysis-section'
 import DeleteButton from './delete-button'
 import UploadForm from './upload-form'
 
 export const instant = false
+// 教練分析在這個頁面執行，約需 1 分鐘
+export const maxDuration = 300
 
 function daysBetween(a: string, b: string) {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
@@ -24,8 +33,21 @@ function formatWeight(kg: number | null) {
 
 export default async function ProgressPage(props: PageProps<'/progress'>) {
   const {
-    data: [params, photos, { t }],
-  } = await loadForUser((userId) => Promise.all([props.searchParams, listPhotos(userId), getI18n()]))
+    session,
+    data: [params, photos, { t }, stored, active, questionnaire, body, limits, uses],
+  } = await loadForUser((userId) =>
+    Promise.all([
+      props.searchParams,
+      listPhotos(userId),
+      getI18n(),
+      getBodyAnalysis(userId),
+      getActivePlan(userId),
+      getQuestionnaire(userId),
+      getBodyData(userId),
+      getAiLimits(),
+      getUsageTimes(userId, 'body_analysis'),
+    ]),
+  )
   const tp = t.progress
   const today = todayISO()
 
@@ -45,6 +67,13 @@ export default async function ProgressPage(props: PageProps<'/progress'>) {
     weighed.length >= 2 ? weighed[0].weightKg! - weighed[weighed.length - 1].weightKg! : null
 
   const apart = tp.daysApart(beforePhoto && afterPhoto ? daysBetween(beforePhoto.takenOn, afterPhoto.takenOn) : 0)
+
+  // 教練分析：目前能不能分析、還剩幾次
+  const ta = t.bodyAnalysis
+  const status = allowanceStatus(limits, session, 'body_analysis', uses)
+  const period = t.plans.periods[status.period]
+  const saved = stored.saved
+  const underage = body.birthYear !== null && Number(today.slice(0, 4)) - body.birthYear < MIN_ANALYSIS_AGE
 
   const byDate = new Map<string, PhotoView[]>()
   for (const p of photos) byDate.set(p.takenOn, [...(byDate.get(p.takenOn) ?? []), p])
@@ -112,6 +141,23 @@ export default async function ProgressPage(props: PageProps<'/progress'>) {
             )}
           </div>
         </section>
+      )}
+
+      {(photos.length > 0 || saved) && (
+        <AnalysisSection
+          saved={saved}
+          hint={!stored.available ? ta.errors.unavailable : underage ? ta.errors.underage : photos.length === 0 ? ta.errors.no_photos : null}
+          setupNeeded={!questionnaire || !active.generated || !body.gender || body.heightCm === null || body.weightKg === null}
+          hasNewPhotos={saved !== null && photos.length > 0 && photos[0].takenOn > saved.photoDate}
+          planIsNewer={saved !== null && active.createdAt !== null && active.createdAt > saved.createdAt}
+          quota={status.unlimited ? ta.unlimited : ta.remaining(status.remaining, status.limit, period)}
+          blocked={
+            !status.unlimited && status.remaining === 0
+              ? `${ta.usedUp(status.limit, period, status.nextAt && isoDateOf(status.nextAt).replaceAll('-', '/'))}${session.plan === 'free' ? t.aiLimit.upgrade : ''}`
+              : null
+          }
+          t={t}
+        />
       )}
 
       {photos.length > 0 && (
