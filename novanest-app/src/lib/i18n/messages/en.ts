@@ -624,6 +624,7 @@ const en: Messages = {
       dimensions: 'Photo dimensions are not allowed. Please choose another',
       weight: 'Weight must be between 20 and 300 kg',
       failed: 'Upload failed. Please try again later',
+      storageSetup: 'Photo storage isn’t fully set up, so uploads are unavailable. Please contact the administrator',
     },
   },
   nutrition: {

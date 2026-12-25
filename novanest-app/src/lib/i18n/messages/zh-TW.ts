@@ -626,6 +626,7 @@ const zhTW = {
       dimensions: '照片尺寸不符，請重新選擇',
       weight: '體重需介於 20–300 kg',
       failed: '上傳失敗，請稍後再試',
+      storageSetup: '照片儲存空間尚未設定完成，目前無法上傳，請聯絡管理員',
     },
   },
   nutrition: {

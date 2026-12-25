@@ -9,6 +9,7 @@ import { getAiLimits } from '@/lib/ai/limits'
 import { jpegSize } from '@/lib/photos/jpeg'
 import { MAX_EDGE, MAX_UPLOAD_BYTES, MIN_EDGE } from '@/lib/photos/limits'
 import { isPose } from '@/lib/photos/poses'
+import { storageConfigProblem } from '@/lib/photos/storage'
 import { getI18n } from '@/lib/i18n/server'
 
 export type UploadResult = { ok: true } | { ok: false; error: string }
@@ -63,6 +64,8 @@ export async function uploadPhotoAction(formData: FormData): Promise<UploadResul
     })
   } catch (e) {
     console.error('Photo upload failed', e)
+    const problem = storageConfigProblem(e)
+    if (problem) return { ok: false, error: session.role === 'admin' ? `${t.storageSetup} [${problem}]` : t.storageSetup }
     return { ok: false, error: t.failed }
   }
 

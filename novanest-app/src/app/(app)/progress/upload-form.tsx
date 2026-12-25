@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { unstable_rethrow, useRouter } from 'next/navigation'
 import { SavedToast } from '@/components/form-feedback'
 import { checkImage, compressImage as compress, imageProblemMessage } from '@/lib/photos/compress'
 import { ACCEPT_ATTR } from '@/lib/photos/limits'
@@ -64,7 +64,16 @@ export default function UploadForm({ today }: { today: string }) {
         setError(t.errors.unreadable)
         return
       }
-      const result = await uploadPhotoAction(data)
+      let result
+      try {
+        result = await uploadPhotoAction(data)
+      } catch (e) {
+        // 登入過期時的轉址也會以例外拋出，要交還給 Next.js 處理
+        unstable_rethrow(e)
+        // 網路中斷或伺服器拒絕時留在原畫面，已填的內容不會不見
+        setError(t.errors.failed)
+        return
+      }
       if (!result.ok) {
         setError(result.error)
         return

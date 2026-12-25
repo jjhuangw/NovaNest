@@ -23,12 +23,18 @@ export async function listPhotos(userId: string): Promise<PhotoView[]> {
     .orderBy(desc(bodyPhotos.takenOn), desc(bodyPhotos.createdAt))
   if (rows.length === 0) return []
 
-  const { data, error } = await storage().createSignedUrls(
-    rows.map((r) => r.storagePath),
-    SIGNED_URL_TTL_SECONDS,
-  )
-  if (error) throw error
-  const urls = new Map(data.map((d) => [d.path, d.signedUrl]))
+  // 儲存空間沒設定或暫時連不上時仍列出紀錄，只是沒有圖片，不讓整頁打不開
+  let urls = new Map<string | null, string | null>()
+  try {
+    const { data, error } = await storage().createSignedUrls(
+      rows.map((r) => r.storagePath),
+      SIGNED_URL_TTL_SECONDS,
+    )
+    if (error) throw error
+    urls = new Map(data.map((d) => [d.path, d.signedUrl]))
+  } catch (e) {
+    console.error('Signing photo URLs failed', e)
+  }
 
   return rows.map((r) => ({
     id: r.id,
@@ -75,12 +81,14 @@ export async function addPhoto(input: {
 
 // 只刪除屬於該使用者的照片
 export async function deletePhoto(userId: string, photoId: string) {
+  // 先確認儲存空間可用，避免只刪掉紀錄卻留下照片檔案
+  const files = storage()
   const [row] = await db
     .delete(bodyPhotos)
     .where(and(eq(bodyPhotos.id, photoId), eq(bodyPhotos.userId, userId)))
     .returning({ storagePath: bodyPhotos.storagePath })
   if (!row) return false
-  const { error } = await storage().remove([row.storagePath])
+  const { error } = await files.remove([row.storagePath])
   if (error) console.error('Failed to remove photo file', row.storagePath, error)
   return true
 }

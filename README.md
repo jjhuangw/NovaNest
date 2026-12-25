@@ -38,7 +38,9 @@ App 的 AI 功能都用 Vercel 環境變數 `ANTHROPIC_API_KEY`，包括課表�
 
 其他 key 一樣在 Vercel 的 **Environment Variables** 修改，改完都要 Redeploy：
 
-- `SUPABASE_SERVICE_ROLE_KEY`：體態照片的儲存空間用，到 Supabase → **Project Settings** → **API** 重新產生
+- `SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`：體態照片的儲存空間用，兩個都要設定。值在 Supabase → **Project Settings** → **API**（Project URL 與 service_role key）
+  - Supabase → **Storage** 還要有名為 `body-photos` 的**私有** bucket
+  - 缺少設定、key 不正確或沒有 bucket 時，上傳會顯示「照片儲存空間尚未設定完成」；管理員帳號會另外看到是哪一項有問題
 - `DATABASE_URL`：資料庫連線字串。在 Supabase → **Project Settings** → **Database** 重設密碼後，要一起更新
 - `JWT_SECRET`：登入用的密鑰。換掉後所有使用者都會被登出
 
