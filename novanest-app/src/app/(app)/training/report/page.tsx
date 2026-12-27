@@ -104,6 +104,8 @@ function VerdictSection({ page, t }: { page: ReportPage; t: Messages }) {
   }
 
   const note = reportPlanNote(report, t)
+  // 只有最新一期、而且之後沒有換過課表時，建議才適用於目前的課表
+  const carryNote = note !== null && page.isLatest && !page.planChangedOn
   return (
     <section aria-labelledby="verdict-heading" className="border-l-4 border-foreground bg-stone p-5 sm:p-8">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted">{tr.verdictLabel}</p>
@@ -126,22 +128,20 @@ function VerdictSection({ page, t }: { page: ReportPage; t: Messages }) {
         ))}
       </ul>
 
-      {page.planChangedOn ? (
-        <p className="mt-6 text-sm text-muted">{tr.planChanged(formatDate(page.planChangedOn))}</p>
-      ) : (
-        note &&
-        page.isLatest && (
-          <div className="mt-6">
-            <Link
-              href={page.generated ? '/training?from=report#new-plan' : '/training/setup'}
-              className="inline-block bg-foreground px-6 py-3 text-xs font-semibold uppercase tracking-widest text-background transition-opacity hover:opacity-85"
-            >
-              {page.generated ? tr.adjustCta : tr.setupCta} →
-            </Link>
-            {page.generated && <p className="mt-2 text-xs text-muted">{tr.adjustHint}</p>}
-          </div>
-        )
-      )}
+      {page.planChangedOn && <p className="mt-6 text-sm text-muted">{tr.planChanged(formatDate(page.planChangedOn))}</p>}
+
+      {/* 有建議時帶著建議產生新課表；其他結論也能自己調整，但用次要樣式，不鼓勵沒必要的更換 */}
+      <div className="mt-6">
+        <Link
+          href={!page.generated ? '/training/setup' : carryNote ? '/training?from=report#new-plan' : '/training#new-plan'}
+          className={`inline-block border border-foreground px-6 py-3 text-xs font-semibold uppercase tracking-widest transition-opacity hover:opacity-85 ${
+            carryNote ? 'bg-foreground text-background' : ''
+          }`}
+        >
+          {!page.generated ? tr.setupCta : carryNote ? tr.adjustCta : tr.manualCta} →
+        </Link>
+        {page.generated && <p className="mt-2 text-xs text-muted">{carryNote ? tr.adjustHint : tr.manualHint}</p>}
+      </div>
     </section>
   )
 }

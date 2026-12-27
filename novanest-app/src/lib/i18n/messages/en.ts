@@ -996,6 +996,8 @@ const en: Messages = {
     },
     adjustCta: 'Create a new plan with this',
     adjustHint: 'This fills in the form for you to edit. The plan is created, and one generation used, only after you confirm.',
+    manualCta: 'Adjust my plan',
+    manualHint: 'Tell the AI coach what to change. A new plan is created, using one generation, only after you confirm. To change just one or two exercises, swap them on the plan page.',
     setupCta: 'Answer the questionnaire for your own plan',
     planChanged: (date) => `You changed your plan on ${date}. This analysis is about the plan you had before.`,
     overview: 'Overall',

@@ -999,6 +999,8 @@ const zhTW = {
     },
     adjustCta: '帶著建議產生新課表',
     adjustHint: '會先把建議填進表單，你可以修改，確認後才會產生並使用一次產生次數。',
+    manualCta: '調整訓練計畫',
+    manualHint: '寫下想調整的地方，確認後由 AI 教練產生新課表，會使用一次產生次數。只想換一兩個動作時，在課表頁按「換動作」就可以。',
     setupCta: '填問卷，建立專屬課表',
     planChanged: (date: string) => `你在 ${date} 已經換過課表，上面的分析是針對當時的課表。`,
     overview: '整體訓練狀況',
