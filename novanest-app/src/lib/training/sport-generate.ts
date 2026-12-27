@@ -7,11 +7,12 @@ import { getMessages } from '@/lib/i18n/messages'
 import { recordAiUsage } from '@/lib/ai/usage'
 import type { Gender } from '@/lib/user/body'
 import { DAY_KEYS, type TrainingPlan } from './plan'
-import { RUNNING_COACH_PROMPT, SKATE_COACH_PROMPT, YOGA_COACH_PROMPT } from './sport-coach-prompts'
+import { MEDITATION_COACH_PROMPT, RUNNING_COACH_PROMPT, SKATE_COACH_PROMPT, YOGA_COACH_PROMPT } from './sport-coach-prompts'
 import {
   INTENSITIES,
   sportPlanSchema,
   type Intensity,
+  type MeditationAnswers,
   type ProgramSport,
   type RunningAnswers,
   type SkateAnswers,
@@ -22,7 +23,12 @@ import {
 
 export const SPORT_PLAN_MODEL = 'claude-sonnet-5-5'
 
-const PROMPTS: Record<ProgramSport, string> = { running: RUNNING_COACH_PROMPT, skateboarding: SKATE_COACH_PROMPT, yoga: YOGA_COACH_PROMPT }
+const PROMPTS: Record<ProgramSport, string> = {
+  running: RUNNING_COACH_PROMPT,
+  skateboarding: SKATE_COACH_PROMPT,
+  yoga: YOGA_COACH_PROMPT,
+  meditation: MEDITATION_COACH_PROMPT,
+}
 
 // 模型輸出的格式。數值範圍不放在這裡（結構化輸出不支援），回來後再以 sportPlanSchema 驗證。
 // intensity 用字串：模型寫了清單外的值時改成預設值，不讓整份課表失敗
@@ -78,7 +84,7 @@ export function describeAthlete(answers: SportAnswers, profile: SportProfile, st
     `- 性別：${profile.gender === 'male' ? '男' : profile.gender === 'female' ? '女' : '未提供'}；年齡：${profile.age ?? '未提供'}；身高：${
       profile.heightCm === null ? '未提供' : `${profile.heightCm} cm`
     }；體重：${profile.weightKg === null ? '未提供' : `${profile.weightKg} kg`}`,
-    ...(answers.sport === 'running' ? describeRunning(answers) : answers.sport === 'yoga' ? describeYoga(answers) : describeSkate(answers)),
+    ...describeSport(answers),
     `- 每週想練：${answers.sessionsPerWeek} 次，每次約 ${answers.sessionMinutes} 分鐘；可以練的日子：${days}`,
     `- 傷病：${injuries}`,
     `- 補充說明：${answers.note ?? '沒有'}`,
@@ -87,6 +93,19 @@ export function describeAthlete(answers: SportAnswers, profile: SportProfile, st
     describeStrength(strength),
   ]
   return lines.join('\n')
+}
+
+function describeSport(answers: SportAnswers): string[] {
+  switch (answers.sport) {
+    case 'running':
+      return describeRunning(answers)
+    case 'skateboarding':
+      return describeSkate(answers)
+    case 'yoga':
+      return describeYoga(answers)
+    case 'meditation':
+      return describeMeditation(answers)
+  }
 }
 
 function describeRunning(a: RunningAnswers): string[] {
@@ -126,6 +145,18 @@ function describeYoga(a: YogaAnswers): string[] {
     `- 想學的體位法：${a.targetPoses ?? '沒有'}`,
     `- 有的輔具：${a.props.length ? join(a.props.map((x) => tp.yogaProps[x])) : '沒有'}`,
     `- 需要避開某些姿勢的狀況：${a.conditions.length ? join(a.conditions.map((x) => tp.yogaConditions[x])) : '沒有'}`,
+  ]
+}
+
+function describeMeditation(a: MeditationAnswers): string[] {
+  const tp = getMessages('zh-TW').sportPlans
+  const join = (items: string[]) => items.join('、')
+  return [
+    `- 目標：${tp.meditationGoals[a.goal].label}（${a.goal}：${tp.meditationGoals[a.goal].desc}）`,
+    `- 冥想程度：${tp.meditationLevels[a.level].label}（${a.level}：${tp.meditationLevels[a.level].desc}）`,
+    `- 想練的方式：${a.styles.length ? join(a.styles.map((x) => tp.meditationStyles[x])) : '由教練安排'}`,
+    `- 方便的時段：${a.times.length ? join(a.times.map((x) => tp.meditationTimes[x])) : '都可以'}`,
+    `- 需要調整練習方式的狀況：${a.conditions.length ? join(a.conditions.map((x) => tp.meditationConditions[x])) : '沒有'}`,
   ]
 }
 
@@ -249,7 +280,7 @@ export function toSportPlan(sport: ProgramSport, raw: ParsedOutput | null, stopR
         notes: clean(d.notes, 4),
         sessions: d.sessions.slice(0, 2).map((s) => ({
           name: s.name.trim().slice(0, 60),
-          intensity: isIntensity(s.intensity) ? s.intensity : fallbackIntensity,
+          intensity: sport !== 'meditation' && isIntensity(s.intensity) ? s.intensity : fallbackIntensity,
           minutes: clamp(s.minutes, 5, 300),
           ...(sport === 'running' && s.distanceKm >= 0.5 ? { distanceKm: Math.round(Math.min(s.distanceKm, 60) * 10) / 10 } : {}),
           details: clean(s.details, 8, 600),

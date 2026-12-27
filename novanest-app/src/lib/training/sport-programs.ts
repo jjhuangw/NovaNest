@@ -1,11 +1,11 @@
-// 專項課表：跑步、滑板、瑜珈各有自己的教練、問卷與課表，和重量訓練課表分開（見 sport-coach-prompts.ts）。
+// 專項課表：跑步、滑板、瑜珈、冥想各有自己的教練、問卷與課表，和重量訓練課表分開（見 sport-coach-prompts.ts）。
 // 這裡是不需要資料庫的部分：選項、問卷與課表的驗證格式、熱量估算，頁面與伺服器共用。
 import { z } from 'zod'
 import { DAY_KEYS, type DayKey } from './plan'
 import { INJURIES } from './questionnaire'
 import { SPORT_MET } from './sports'
 
-export const PROGRAM_SPORTS = ['running', 'skateboarding', 'yoga'] as const
+export const PROGRAM_SPORTS = ['running', 'skateboarding', 'yoga', 'meditation'] as const
 export type ProgramSport = (typeof PROGRAM_SPORTS)[number]
 
 export function isProgramSport(value: unknown): value is ProgramSport {
@@ -13,6 +13,7 @@ export function isProgramSport(value: unknown): value is ProgramSport {
 }
 
 export const SESSION_MINUTES = [20, 30, 45, 60, 90] as const
+export const MEDITATION_MINUTES = [5, 10, 15, 20, 30] as const
 
 // 跑步
 export const RUN_GOALS = ['race', 'base'] as const
@@ -33,6 +34,14 @@ export const YOGA_PROPS = ['mat', 'block', 'strap', 'bolster', 'chair'] as const
 // 需要避開某些體位法的狀況
 export const YOGA_CONDITIONS = ['pregnancy', 'blood_pressure', 'glaucoma', 'osteoporosis'] as const
 
+// 冥想
+export const MEDITATION_GOALS = ['stress', 'sleep', 'focus', 'performance'] as const
+export const MEDITATION_LEVELS = ['never', 'beginner', 'regular', 'experienced'] as const
+export const MEDITATION_STYLES = ['breath', 'body_scan', 'walking', 'kindness', 'visualization'] as const
+export const MEDITATION_TIMES = ['morning', 'midday', 'after_workout', 'bedtime'] as const
+// 需要調整練習方式的狀況
+export const MEDITATION_CONDITIONS = ['anxiety', 'trauma', 'treatment', 'heart_lung'] as const
+
 const shortText = (max: number) =>
   z
     .string()
@@ -46,7 +55,7 @@ const common = {
   days: z.array(z.enum(DAY_KEYS)).max(7),
   // 每週練幾次
   sessionsPerWeek: z.number().int().min(1).max(7),
-  sessionMinutes: z.number().int().min(10).max(180),
+  sessionMinutes: z.number().int().min(5).max(180),
   injuries: z.array(z.enum(INJURIES)),
   note: shortText(300),
 }
@@ -87,13 +96,24 @@ export const yogaAnswersSchema = z.object({
   ...common,
 })
 
-export const sportAnswersSchema = z.discriminatedUnion('sport', [runningAnswersSchema, skateAnswersSchema, yogaAnswersSchema])
+export const meditationAnswersSchema = z.object({
+  sport: z.literal('meditation'),
+  goal: z.enum(MEDITATION_GOALS),
+  level: z.enum(MEDITATION_LEVELS),
+  styles: z.array(z.enum(MEDITATION_STYLES)).max(MEDITATION_STYLES.length),
+  times: z.array(z.enum(MEDITATION_TIMES)).max(MEDITATION_TIMES.length),
+  conditions: z.array(z.enum(MEDITATION_CONDITIONS)).max(MEDITATION_CONDITIONS.length),
+  ...common,
+})
+
+export const sportAnswersSchema = z.discriminatedUnion('sport', [runningAnswersSchema, skateAnswersSchema, yogaAnswersSchema, meditationAnswersSchema])
 export type RunningAnswers = z.infer<typeof runningAnswersSchema>
 export type SkateAnswers = z.infer<typeof skateAnswersSchema>
 export type YogaAnswers = z.infer<typeof yogaAnswersSchema>
+export type MeditationAnswers = z.infer<typeof meditationAnswersSchema>
 export type SportAnswers = z.infer<typeof sportAnswersSchema>
 
-export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: SkateAnswers; yoga: YogaAnswers } = {
+export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: SkateAnswers; yoga: YogaAnswers; meditation: MeditationAnswers } = {
   running: {
     sport: 'running',
     goal: 'base',
@@ -133,6 +153,19 @@ export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: Sk
     days: [],
     sessionsPerWeek: 2,
     sessionMinutes: 30,
+    injuries: [],
+    note: null,
+  },
+  meditation: {
+    sport: 'meditation',
+    goal: 'stress',
+    level: 'never',
+    styles: [],
+    times: [],
+    conditions: [],
+    days: [],
+    sessionsPerWeek: 5,
+    sessionMinutes: 10,
     injuries: [],
     note: null,
   },
@@ -223,9 +256,9 @@ export function runningMet(minutes: number, distanceKm: number | null): number {
 }
 
 // 覺得很累（強度 4–5）時用的代謝當量：滑板激烈 6.0；瑜珈一般（哈達）2.5，力量瑜珈 4.0（Compendium 2011）
-const HARD_MET: Record<Exclude<ProgramSport, 'running'>, number> = { skateboarding: 6.0, yoga: 4.0 }
+const HARD_MET: Record<Exclude<ProgramSport, 'running' | 'meditation'>, number> = { skateboarding: 6.0, yoga: 4.0 }
 
-// 一次練習消耗的熱量（含這段時間的基礎代謝）
+// 一次練習消耗的熱量（含這段時間的基礎代謝）。冥想和靜坐休息差不多，不估算
 export function sportSessionCalories(input: {
   sport: ProgramSport
   minutes: number
@@ -233,7 +266,7 @@ export function sportSessionCalories(input: {
   effort: number | null
   weightKg: number | null
 }): number | null {
-  if (!input.weightKg || input.minutes <= 0) return null
+  if (input.sport === 'meditation' || !input.weightKg || input.minutes <= 0) return null
   const met =
     input.sport === 'running'
       ? runningMet(input.minutes, input.distanceKm)

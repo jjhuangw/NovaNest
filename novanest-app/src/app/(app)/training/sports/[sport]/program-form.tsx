@@ -6,6 +6,12 @@ import { useI18n } from '@/lib/i18n/client'
 import { DAY_KEYS } from '@/lib/training/plan'
 import { INJURIES } from '@/lib/training/questionnaire'
 import {
+  MEDITATION_CONDITIONS,
+  MEDITATION_GOALS,
+  MEDITATION_LEVELS,
+  MEDITATION_MINUTES,
+  MEDITATION_STYLES,
+  MEDITATION_TIMES,
   RACE_DISTANCES,
   RUN_GOALS,
   RUN_LEVELS,
@@ -14,6 +20,7 @@ import {
   SKATE_GOALS,
   SKATE_LEVELS,
   SKATE_TERRAIN,
+  type MeditationAnswers,
   type RunningAnswers,
   type SkateAnswers,
   type SportAnswers,
@@ -55,7 +62,7 @@ export default function ProgramForm({ initial, cancelHref }: { initial: SportAns
   const [answers, setAnswers] = useState<SportAnswers>(initial)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const set = (patch: Partial<RunningAnswers> | Partial<SkateAnswers> | Partial<YogaAnswers>) => setAnswers((a) => ({ ...a, ...patch }) as SportAnswers)
+  const set = (patch: Partial<RunningAnswers> | Partial<SkateAnswers> | Partial<YogaAnswers> | Partial<MeditationAnswers>) => setAnswers((a) => ({ ...a, ...patch }) as SportAnswers)
 
   const submit = () => {
     setError(null)
@@ -77,9 +84,10 @@ export default function ProgramForm({ initial, cancelHref }: { initial: SportAns
         {answers.sport === 'running' && <RunningFields answers={answers} set={set} />}
         {answers.sport === 'skateboarding' && <SkateFields answers={answers} set={set} />}
         {answers.sport === 'yoga' && <YogaFields answers={answers} set={set} />}
+        {answers.sport === 'meditation' && <MeditationFields answers={answers} set={set} />}
 
         <Group label={tp.sessionsPerWeek}>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
+          {(answers.sport === 'meditation' ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6]).map((n) => (
             <button key={n} type="button" aria-pressed={answers.sessionsPerWeek === n} onClick={() => set({ sessionsPerWeek: n })} className={chipClass(answers.sessionsPerWeek === n)}>
               {tp.times(n)}
             </button>
@@ -87,7 +95,7 @@ export default function ProgramForm({ initial, cancelHref }: { initial: SportAns
         </Group>
 
         <Group label={tp.sessionMinutes}>
-          {SESSION_MINUTES.map((n) => (
+          {(answers.sport === 'meditation' ? MEDITATION_MINUTES : SESSION_MINUTES).map((n) => (
             <button key={n} type="button" aria-pressed={answers.sessionMinutes === n} onClick={() => set({ sessionMinutes: n })} className={chipClass(answers.sessionMinutes === n)}>
               {tp.minutesOption(n)}
             </button>
@@ -313,6 +321,56 @@ function YogaFields({ answers, set }: { answers: YogaAnswers; set: (p: Partial<Y
         {YOGA_CONDITIONS.map((x) => (
           <button key={x} type="button" aria-pressed={answers.conditions.includes(x)} onClick={() => set({ conditions: toggle(answers.conditions, x) })} className={chipClass(answers.conditions.includes(x))}>
             {tp.yogaConditions[x]}
+          </button>
+        ))}
+      </Group>
+    </>
+  )
+}
+
+function MeditationFields({ answers, set }: { answers: MeditationAnswers; set: (p: Partial<MeditationAnswers>) => void }) {
+  const { t } = useI18n()
+  const tp = t.sportPlans
+  return (
+    <>
+      <Group label={tp.goal} cards>
+        {MEDITATION_GOALS.map((g) => (
+          <button key={g} type="button" aria-pressed={answers.goal === g} onClick={() => set({ goal: g })} className={cardClass(answers.goal === g)}>
+            <span className="text-sm font-bold">{tp.meditationGoals[g].label}</span>
+            <span className="mt-1 text-xs text-muted">{tp.meditationGoals[g].desc}</span>
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.level} cards>
+        {MEDITATION_LEVELS.map((l) => (
+          <button key={l} type="button" aria-pressed={answers.level === l} onClick={() => set({ level: l })} className={cardClass(answers.level === l)}>
+            <span className="text-sm font-bold">{tp.meditationLevels[l].label}</span>
+            <span className="mt-1 text-xs text-muted">{tp.meditationLevels[l].desc}</span>
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.meditationStylesLabel} hint={tp.meditationStylesHint}>
+        {MEDITATION_STYLES.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.styles.includes(x)} onClick={() => set({ styles: toggle(answers.styles, x) })} className={chipClass(answers.styles.includes(x))}>
+            {tp.meditationStyles[x]}
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.meditationTimesLabel} hint={t.setup.multiHint}>
+        {MEDITATION_TIMES.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.times.includes(x)} onClick={() => set({ times: toggle(answers.times, x) })} className={chipClass(answers.times.includes(x))}>
+            {tp.meditationTimes[x]}
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.yogaConditionsLabel} hint={tp.meditationConditionsHint}>
+        {MEDITATION_CONDITIONS.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.conditions.includes(x)} onClick={() => set({ conditions: toggle(answers.conditions, x) })} className={chipClass(answers.conditions.includes(x))}>
+            {tp.meditationConditions[x]}
           </button>
         ))}
       </Group>

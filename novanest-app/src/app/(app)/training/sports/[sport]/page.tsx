@@ -30,6 +30,7 @@ import { deleteSportLogAction, removeSportProgramAction } from './actions'
 import ConfirmSubmit from './confirm-submit'
 import { GenerateSportPlan, RegenerateSportPlan } from './generate-forms'
 import SportLogForm from './log-form'
+import MeditationButton from './meditation-timer'
 import ProgramForm from './program-form'
 
 export const instant = false
@@ -76,7 +77,7 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
   if (!program?.answers || edit === '1') {
     return (
       <div>
-        <PageHeader eyebrow={tp.coaches[sport]} title={tp.formTitle(name)} intro={tp.formIntro} />
+        <PageHeader eyebrow={tp.coaches[sport]} title={tp.formTitle(name)} intro={sport === 'meditation' ? tp.meditationIntro : tp.formIntro} />
         <section className="mx-auto max-w-3xl px-6 py-8 sm:py-12">
           <ProgramForm initial={program?.answers ?? DEFAULT_SPORT_ANSWERS[sport]} cancelHref={program?.answers ? `/training/sports/${sport}` : '/training/sports'} />
         </section>
@@ -205,13 +206,17 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
           ) : (
             <ol className="mt-6 space-y-4">
               {current.sessions.map((s) => {
-                // 瑜珈的停留與休息時間不是快慢間歇
-                const interval = sport === 'yoga' ? null : findInterval([...s.details, s.name])
+                // 瑜珈與冥想的時間不是快慢間歇
+                const interval = sport === 'yoga' || sport === 'meditation' ? null : findInterval([...s.details, s.name])
                 return (
                 <li key={s.name} className="border border-line p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <h3 className="font-bold">{s.name}</h3>
-                    <span className={`border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${intensityStyle[s.intensity]}`}>{tp.intensities[s.intensity]}</span>
+                    {sport === 'meditation' ? (
+                      <MeditationButton label={s.name} minutes={s.minutes} />
+                    ) : (
+                      <span className={`border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${intensityStyle[s.intensity]}`}>{tp.intensities[s.intensity]}</span>
+                    )}
                   </div>
                   <p className="mt-1 text-sm tabular-nums text-muted">{tp.sessionMeta(s.minutes, s.distanceKm ? String(s.distanceKm) : null)}</p>
                   <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed marker:text-muted">
@@ -295,6 +300,7 @@ function goalLabel(answers: SportAnswers, t: Messages): string {
   const tp = t.sportPlans
   if (answers.sport === 'running') return tp.runGoals[answers.goal].label
   if (answers.sport === 'yoga') return tp.yogaGoals[answers.goal].label
+  if (answers.sport === 'meditation') return tp.meditationGoals[answers.goal].label
   return tp.skateGoals[answers.goal].label
 }
 
@@ -394,7 +400,7 @@ function RecentLogs({ logs, sport, weightKg, t }: { logs: SportLog[]; sport: Pro
                     {[
                       l.sessionName,
                       l.distanceKm ? tp.pace(formatPace(l.minutes, l.distanceKm)) : null,
-                      l.effort ? tp.efforts[l.effort - 1] : null,
+                      l.effort ? (sport === 'meditation' ? tp.focusLevels : tp.efforts)[l.effort - 1] : null,
                       kcal !== null ? tp.kcal(kcal) : null,
                     ]
                       .filter(Boolean)

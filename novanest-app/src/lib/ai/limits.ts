@@ -18,7 +18,7 @@ export const LIMIT_GROUPS = ['food_image', 'food_name', 'plan', 'plan_translate'
 export type LimitGroup = (typeof LIMIT_GROUPS)[number]
 
 const GROUP_FEATURES: Record<LimitGroup, AiFeature[]> = {
-  // 專項課表（跑步、滑板、瑜珈）和重量訓練課表共用「產生課表」的次數
+  // 專項課表（跑步、滑板、瑜珈、冥想）和重量訓練課表共用「產生課表」的次數
   plan: ['plan', 'sport_plan'],
   plan_translate: ['plan_translate'],
   food_image: ['food_photo', 'food_label'],

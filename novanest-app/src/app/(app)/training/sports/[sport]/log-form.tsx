@@ -35,6 +35,7 @@ export default function SportLogForm({
   const [distance, setDistance] = useState(existing?.distanceKm == null ? '' : String(existing.distanceKm))
   const [effort, setEffort] = useState<number | null>(existing?.effort ?? null)
 
+  const meditation = sport === 'meditation'
   const m = Number(minutes)
   const d = distance.trim() === '' ? null : Number(distance)
   const valid = Number.isFinite(m) && m > 0
@@ -85,9 +86,9 @@ export default function SportLogForm({
       </div>
 
       <fieldset className="mt-5">
-        <legend className={fieldLabel}>{tp.logEffort}</legend>
+        <legend className={fieldLabel}>{meditation ? tp.logFocus : tp.logEffort}</legend>
         <div className="grid grid-cols-5 gap-1">
-          {tp.efforts.map((label, i) => {
+          {(meditation ? tp.focusLevels : tp.efforts).map((label, i) => {
             const value = i + 1
             const selected = effort === value
             return (
@@ -107,7 +108,7 @@ export default function SportLogForm({
 
       <label className="mt-5 block">
         <span className={fieldLabel}>{tp.logNote}</span>
-        <input name="notes" type="text" maxLength={SPORT_LOG_LIMITS.noteMax} defaultValue={existing?.notes ?? ''} placeholder={tp.logNotePlaceholder} className={inputClass} />
+        <input name="notes" type="text" maxLength={SPORT_LOG_LIMITS.noteMax} defaultValue={existing?.notes ?? ''} placeholder={meditation ? tp.meditationNotePlaceholder : tp.logNotePlaceholder} className={inputClass} />
       </label>
 
       {(kcal !== null || pace) && (

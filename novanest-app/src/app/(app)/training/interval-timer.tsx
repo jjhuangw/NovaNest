@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { formatDuration } from '@/lib/training/plan'
 import { DEFAULT_INTERVAL, INTERVAL_LIMITS, intervalPosition, intervalTotalSeconds, type IntervalConfig, type IntervalPhase } from '@/lib/training/interval'
 import { beep, unlockAudio } from '@/lib/training/timer-audio'
+import { useWakeLock } from '@/lib/training/use-wake-lock'
 
 // 間歇計時的按鈕與全螢幕計時畫面。interval 為從課表讀到的秒數與組數，讀不到時用預設值，開始前都可以調整
 export default function IntervalButton({ label, interval }: { label: string; interval: IntervalConfig | null }) {
@@ -63,29 +64,7 @@ function IntervalDialog({ label, initial, onClose }: { label: string; initial: I
     }
   }, [ticking])
 
-  // 計時中保持螢幕開啟；切換 App 時系統會自動放開，回來再重新取得。不支援的瀏覽器略過
-  useEffect(() => {
-    if (!ticking || !('wakeLock' in navigator)) return
-    let lock: WakeLockSentinel | null = null
-    let ended = false
-    const acquire = async () => {
-      if (document.visibilityState !== 'visible') return
-      try {
-        const next = await navigator.wakeLock.request('screen')
-        if (ended) void next.release()
-        else lock = next
-      } catch {
-        // 例如省電模式不允許，計時不受影響
-      }
-    }
-    void acquire()
-    document.addEventListener('visibilitychange', acquire)
-    return () => {
-      ended = true
-      document.removeEventListener('visibilitychange', acquire)
-      void lock?.release()
-    }
-  }, [ticking])
+  useWakeLock(ticking)
 
   // 換段時的提示音：快＝三聲高音、慢＝一聲低音
   const round = position?.round

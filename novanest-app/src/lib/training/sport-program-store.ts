@@ -70,12 +70,13 @@ export function activeSportPlans(result: SportProgramsResult): { sport: ProgramS
   })
 }
 
-// 專項課表每天的練習，給重量訓練教練與體態分析參考
+// 專項課表每天的練習，給重量訓練教練與體態分析參考。冥想沒有體能負擔，不需要避開，所以不列入
 export async function getOtherPrograms(userId: string): Promise<OtherProgram[]> {
-  return activeSportPlans(await getSportPrograms(userId)).map(({ sport, plan }) => ({
-    sport,
-    sessions: plan.days.flatMap((d) => d.sessions.map((s) => ({ day: d.day, name: s.name, hard: s.intensity === 'hard' || s.intensity === 'long' }))),
-  }))
+  return activeSportPlans(await getSportPrograms(userId)).flatMap(({ sport, plan }) => {
+    if (sport === 'meditation') return []
+    const sessions = plan.days.flatMap((d) => d.sessions.map((s) => ({ day: d.day, name: s.name, hard: s.intensity === 'hard' || s.intensity === 'long' })))
+    return [{ sport, sessions }]
+  })
 }
 
 export async function saveSportAnswers(userId: string, answers: SportAnswers) {

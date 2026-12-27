@@ -11,6 +11,7 @@ https://unsplash.com/license
 | training.jpg | /dashboard 今日訓練、/story | John Arano | https://unsplash.com/photos/h4i9G-de7Po |
 | nutrition.jpg | /dashboard 今日營養 | Anna Pelzer | https://unsplash.com/photos/IGfIGP5ONV0 |
 | body.jpg | /dashboard 體態紀錄 | Dane Wetton | https://unsplash.com/photos/AkSJQnem75Y |
+| meditation.jpg | /training/sports 冥想教練 | not recorded | https://images.unsplash.com/photo-1508672019048-805c876b67e2 |
 
 ## Dashboard weekday covers
 

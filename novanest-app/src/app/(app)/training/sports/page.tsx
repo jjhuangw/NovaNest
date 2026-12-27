@@ -20,6 +20,7 @@ const COVERS: Record<ProgramSport, string> = {
   running: '/images/covers/tue.jpg',
   skateboarding: '/images/covers/sat.jpg',
   yoga: '/images/covers/wed.jpg',
+  meditation: '/images/meditation.jpg',
 }
 
 // 運動頁：我的運動（重訓、專項課表、排進每週課表的運動）、專屬教練、可以加進每週課表的運動
@@ -103,7 +104,7 @@ export default async function SportsPage() {
             </h2>
             <p className="mt-1 max-w-2xl text-sm text-muted">{tp.coachSectionHint}</p>
             {!programs.available && <p className="mt-4 border-l-2 border-accent bg-stone px-3 py-2 text-sm">{tp.unavailable}</p>}
-            <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {available.map((sport) => (
                 <li key={sport}>
                   <Link
@@ -116,7 +117,7 @@ export default async function SportsPage() {
                         src={COVERS[sport]}
                         alt=""
                         fill
-                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                       />
                     </div>
