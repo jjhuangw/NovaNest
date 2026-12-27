@@ -19,7 +19,7 @@ import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
 import { matchLoggedExercises } from '@/lib/training/exercise-match'
 import { getBodyData } from '@/lib/user/profile'
 import { estimateWorkoutCalories } from '@/lib/training/calories'
-import { isTimed } from '@/lib/training/sports'
+import { isLightSport, isTimed } from '@/lib/training/sports'
 import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import { DAY_KEYS } from '@/lib/training/plan'
 import { getActivePlan, pastPlanNames } from '@/lib/training/plan-store'
@@ -28,7 +28,8 @@ import { getI18n } from '@/lib/i18n/server'
 import type { Messages } from '@/lib/i18n/messages'
 import { saveWorkoutLogAction } from './actions'
 import { SavedToast, SubmitButton } from '@/components/form-feedback'
-import ExerciseMuscles from './exercise-muscles'
+import { findInterval } from '@/lib/training/interval'
+import IntervalButton from '../interval-timer'
 import MuscleMap from './muscle-map'
 import { RestButton, RestTimerProvider } from './rest-timer'
 import StoryShare, { type StoryCard } from './story-share'
@@ -203,6 +204,10 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
                     // 其他運動與有氧以時間記錄：只填分鐘數，沒有重量
                     const timed = isTimed(e)
                     const single = timed && e.sets === 1
+                    const cue = e.cue && <p className="mt-2 text-xs text-muted">{t.training.cue(text.cue(e.name, e.cue)!)}</p>
+                    // 間歇：從動作名稱、次數與提示讀出快慢秒數；讀不到但屬於有氧時也能自己設定
+                    const interval = findInterval([e.reps, e.cue, e.name], e.sets > 1 ? e.sets : null)
+                    const canInterval = interval !== null || (timed && !isLightSport(e.sport))
                     return (
                       <li key={e.name}>
                         <div className="flex items-baseline justify-between gap-4 border-b border-foreground pb-2">
@@ -214,13 +219,14 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
                             <span className="text-sm text-muted">
                               {timed ? t.training.timedVolume(e.sets, text.reps(e.name, e.reps)) : t.training.volume(e.sets, text.reps(e.name, e.reps), e.perSide)}
                             </span>
-                            {!single && <RestButton label={text.exercise(e.name)} seconds={e.restSeconds} />}
+                            {canInterval && <IntervalButton label={text.exercise(e.name)} interval={interval} />}
+                            {!single && !interval && <RestButton label={text.exercise(e.name)} seconds={e.restSeconds} />}
                           </span>
                         </div>
-                        <ExerciseMuscles muscles={e.muscles} gender={gender ?? 'male'} />
-                        {e.cue && <p className="mt-2 text-xs text-muted">{t.training.cue(text.cue(e.name, e.cue)!)}</p>}
-                        {/* 瑜珈、滑板等其他運動沒有「換動作」：依器材建議替代動作不適用 */}
-                        {!e.sport && (
+                        {/* 瑜珈、滑板、伸展等沒有「換動作」：依器材建議替代動作不適用 */}
+                        {e.sport ? (
+                          cue
+                        ) : (
                           <SwapField
                             mode="log"
                             day={day.day}
@@ -229,7 +235,11 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
                             exerciseLabel={text.exercise(e.name)}
                             planSubstitute={text.substitute(e.name, e.substitute)}
                             defaultValue={swappedName(i, e.name)}
-                          />
+                            muscles={e.muscles}
+                            gender={gender ?? 'male'}
+                          >
+                            {cue}
+                          </SwapField>
                         )}
                         <div className={`mt-2 grid ${timed ? 'grid-cols-[3.5rem_1fr]' : 'grid-cols-[3.5rem_1fr_1fr]'} items-center gap-x-3 gap-y-2 text-sm`}>
                           {!single && (

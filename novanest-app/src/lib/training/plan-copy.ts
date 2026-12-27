@@ -1,6 +1,7 @@
 // 課表的顯示文字。範例課表的中文動作名稱同時是資料庫中 set_logs.exercise_name 的鍵值，
 // 所以計算一律使用課表原文，只在顯示時透過這裡換成目前語系的文字。
 import type { Locale } from '@/lib/i18n/config'
+import { translateStretch } from './stretching'
 import { mockPlan, type DayKey, type DietAdvice, type Guideline, type TrainingPlan } from './plan'
 
 // 動作相關的對照表以課表原文的動作名稱為鍵值
@@ -177,10 +178,10 @@ export function planText(locale: Locale, plan: TrainingPlan = mockPlan, translat
   return {
     ...text,
     day: (key: DayKey) => text.days[key],
-    exercise: (name: string) => text.exercises[name] ?? name,
-    reps: (name: string, original: string) => text.reps?.[name] ?? original,
+    exercise: (name: string) => text.exercises[name] ?? translateStretch(name, locale) ?? name,
+    reps: (name: string, original: string) => text.reps?.[name] ?? translateStretch(original, locale) ?? original,
     substitute: (name: string, original: string | undefined) => (original ? (text.substitutes?.[name] ?? original) : undefined),
-    cue: (name: string, original: string | undefined) => (original ? (text.cues?.[name] ?? original) : undefined),
+    cue: (name: string, original: string | undefined) => (original ? (text.cues?.[name] ?? translateStretch(original, locale) ?? original) : undefined),
     timeline: text.timeline ?? plan.timeline,
     safetyNotes: text.safetyNotes ?? plan.safetyNotes,
     diet: text.diet ?? plan.diet,

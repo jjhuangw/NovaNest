@@ -9,7 +9,7 @@ import type { Gender } from '@/lib/user/body'
 import { DAY_KEYS, DIET_MEALS, MUSCLES, type DayKey, type TrainingPlan } from './plan'
 import { trainingPlanSchema } from './plan-schema'
 import { CURRENT_SHAPES, findShape, TARGET_SHAPES, type Questionnaire } from './questionnaire'
-import { isSport, SPORTS, type Sport } from './sports'
+import { isSport, PLAN_SPORTS, type Sport } from './sports'
 import { TRAINER_SYSTEM_PROMPT } from './trainer-prompt'
 
 export const PLAN_MODEL = 'claude-sonnet-5-5'
@@ -39,7 +39,7 @@ const outputSchema = z.object({
           substitute: z.string(),
           cue: z.string(),
           // 問卷選的其他運動才填種類，其他為 none。用字串而不是 enum：模型寫了清單外的值時只當作一般項目，不讓整份課表失敗
-          sport: z.string().describe(`none 或 ${SPORTS.join('、')}`),
+          sport: z.string().describe(`none 或 ${PLAN_SPORTS.join('、')}`),
         }),
       ),
     }),

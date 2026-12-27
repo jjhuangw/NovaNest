@@ -12,6 +12,23 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.13.0',
+    date: '2026-12-27',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '新增間歇計時：課表寫了快慢時間（例如 30 秒快、60 秒慢）時，在訓練紀錄或專項課表按「計時」就會帶入，換段有提示音與倒數；時間與組數可以調整',
+        '每個訓練日最後加入 10 分鐘伸展，依當天練到的肌群安排，並計入達成率、訓練時間與消耗熱量。目前的課表會自動加上，不用重新產生',
+        '選擇替代動作後，肌群圖與本週肌群累計會改算替代動作練到的肌群',
+      ],
+      en: [
+        'New interval timer: when your plan has fast and slow times (such as 30 s fast, 60 s easy), tap Timer in your training log or sport plan to start with them filled in. You’ll hear a sound at each change, and you can adjust the times and rounds',
+        'Every training day now ends with 10 minutes of stretching for the muscles you worked. It counts toward completion, time and calories, and is added to your current plan automatically',
+        'When you swap an exercise, the muscle diagram and weekly muscle volume now count the muscles the substitute works',
+      ],
+    },
+  },
+  {
     version: '1.12.0',
     date: '2026-12-25',
     announce: true,

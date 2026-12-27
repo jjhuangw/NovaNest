@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { formatDuration } from '@/lib/training/plan'
 import { useI18n } from '@/lib/i18n/client'
+import { beep, unlockAudio } from '@/lib/training/timer-audio'
 
 // 以「結束時間」計算剩餘秒數，螢幕關閉或切換分頁回來後仍然準確。
 interface Timer {
@@ -18,33 +19,6 @@ interface RestTimerContextValue {
 }
 
 const RestTimerContext = createContext<RestTimerContextValue | null>(null)
-
-let audioContext: AudioContext | null = null
-
-// 瀏覽器只允許在使用者操作時啟用音效，所以在按下「休息」時先建立 AudioContext
-function unlockAudio() {
-  try {
-    audioContext ??= new AudioContext()
-    if (audioContext.state === 'suspended') void audioContext.resume()
-  } catch {
-    audioContext = null
-  }
-}
-
-function beep() {
-  if (!audioContext) return
-  const now = audioContext.currentTime
-  ;[0, 0.3, 0.6].forEach((offset) => {
-    const osc = audioContext!.createOscillator()
-    const gain = audioContext!.createGain()
-    osc.frequency.value = 880
-    gain.gain.setValueAtTime(0.3, now + offset)
-    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2)
-    osc.connect(gain).connect(audioContext!.destination)
-    osc.start(now + offset)
-    osc.stop(now + offset + 0.2)
-  })
-}
 
 export function RestTimerProvider({ children }: { children: React.ReactNode }) {
   const { t } = useI18n()

@@ -8,6 +8,7 @@ import { getSession } from '@/lib/auth/session'
 import { getI18n, getLocale } from '@/lib/i18n/server'
 import { generateGuide, getGuides, guideKey, type ExerciseGuide } from '@/lib/training/exercise-guide'
 import { getActivePlan, saveEditedPlan, latestPlanId } from '@/lib/training/plan-store'
+import { musclesByName } from '@/lib/training/exercise-muscles'
 import { isDayKey } from '@/lib/training/plan'
 import { trainingPlanSchema } from '@/lib/training/plan-schema'
 import { normalizeExerciseName } from '@/lib/training/exercise-catalog'
@@ -84,7 +85,7 @@ export async function exerciseGuideAction(name: string): Promise<GuideActionResu
 
 export type ReplaceExerciseResult = { ok: true } | { ok: false; error: string }
 
-// 在課表頁永久替換一個動作：組數、次數、休息時間與肌群沿用原本的設定，原本的動作變成「替代動作」，
+// 在課表頁永久替換一個動作：組數、次數與休息時間沿用原本的設定，肌群改為新動作的（認不出來時沿用），原本的動作變成「替代動作」，
 // 感受提示是針對原本動作寫的，一併移除。存成新版本的課表，過去的紀錄不變。
 export async function replaceExerciseAction(input: { day: string; exerciseIndex: number; from: string; name: string }): Promise<ReplaceExerciseResult> {
   const session = await getSession()
@@ -113,7 +114,7 @@ export async function replaceExerciseAction(input: { day: string; exerciseIndex:
 
   const plan = structuredClone(active.plan)
   const target = plan.days.find((d) => d.day === input.day)!.exercises
-  const updated = { ...target[input.exerciseIndex], name, substitute: exercise.name.slice(0, 120) }
+  const updated = { ...target[input.exerciseIndex], name, muscles: musclesByName(name) ?? exercise.muscles, substitute: exercise.name.slice(0, 120) }
   delete updated.cue
   target[input.exerciseIndex] = updated
   const parsed = trainingPlanSchema.safeParse(plan)

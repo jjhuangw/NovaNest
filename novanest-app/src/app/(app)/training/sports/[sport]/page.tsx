@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { allowanceStatus, getAiLimits, getUsageTimes } from '@/lib/ai/limits'
 import { loadForUser } from '@/lib/auth/session'
+import { findInterval } from '@/lib/training/interval'
+import IntervalButton from '../../interval-timer'
 import { SavedToast } from '@/components/form-feedback'
 import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import { getI18n } from '@/lib/i18n/server'
@@ -201,7 +203,9 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
             <p className="mt-6 bg-stone px-6 py-10 text-center text-muted">{tp.restDay}</p>
           ) : (
             <ol className="mt-6 space-y-4">
-              {current.sessions.map((s) => (
+              {current.sessions.map((s) => {
+                const interval = findInterval([...s.details, s.name])
+                return (
                 <li key={s.name} className="border border-line p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <h3 className="font-bold">{s.name}</h3>
@@ -213,6 +217,12 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
                       <li key={d}>{d}</li>
                     ))}
                   </ol>
+                  {/* 課表寫了快慢秒數，或屬於高強度的跑步時提供間歇計時 */}
+                  {(interval || (sport === 'running' && s.intensity === 'hard')) && (
+                    <div className="mt-4">
+                      <IntervalButton label={s.name} interval={interval} />
+                    </div>
+                  )}
                   {Boolean(s.keyPoints?.length || s.mistakes?.length) && (
                     <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
                       {s.keyPoints && s.keyPoints.length > 0 && (
@@ -241,7 +251,8 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
                     </div>
                   )}
                 </li>
-              ))}
+                )
+              })}
             </ol>
           )}
           {current.notes.length > 0 && (

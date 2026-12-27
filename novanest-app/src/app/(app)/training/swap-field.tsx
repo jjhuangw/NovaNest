@@ -6,10 +6,13 @@ import { useRouter } from 'next/navigation'
 import { useI18n } from '@/lib/i18n/client'
 import type { SwapOption } from '@/lib/training/exercise-swap'
 import type { DayKey } from '@/lib/training/plan'
+import { musclesByName, type MuscleWeights } from '@/lib/training/exercise-muscles'
+import type { Gender } from '@/lib/user/body'
 import { matchCatalog } from '@/lib/training/exercise-catalog'
 import { replaceExerciseAction } from './actions'
 import ExerciseDemo from './exercise-demo'
 import { suggestSwapAction } from './log/actions'
+import ExerciseMuscles from './log/exercise-muscles'
 
 // 記住上次輸入的器材，下次（或其他動作）直接帶入。只是方便用，讀寫失敗就當作沒有
 const EQUIPMENT_KEY = 'novanest.equipment'
@@ -24,7 +27,8 @@ type Props = {
   planSubstitute?: string
 } & (
   // 紀錄頁：只換這一天，名稱以 swap-{動作索引} 隨整份紀錄送出，課表不變
-  | { mode: 'log'; defaultValue: string }
+  // muscles：原本動作的肌群，換了動作時改顯示替代動作的；children 放在肌群圖與換動作之間
+  | { mode: 'log'; defaultValue: string; muscles: MuscleWeights; gender: Gender; children?: React.ReactNode }
   // 課表頁：之後每週都換（存成新版本的課表）；canEdit 為 false 代表還在用範例課表
   | { mode: 'plan'; canEdit: boolean }
 )
@@ -126,6 +130,9 @@ export default function SwapField(props: Props) {
   }
 
   return (
+    <>
+    {isLog && <ExerciseMuscles muscles={(current && musclesByName(current)) || props.muscles} gender={props.gender} />}
+    {isLog && props.children}
     <details className="mt-2" open={open} onToggle={(e) => toggle(e.currentTarget.open)}>
       <summary className="cursor-pointer text-xs font-semibold text-muted">
         {isLog ? t.swap : tp.swap}
@@ -230,5 +237,6 @@ export default function SwapField(props: Props) {
         {error && <p className="border-l-2 border-accent bg-stone px-3 py-2 text-xs text-accent">{error}</p>}
       </div>
     </details>
+    </>
   )
 }

@@ -10,6 +10,7 @@ import { mockPlan, type DayKey, type TrainingPlan } from './plan'
 import type { PlanText } from './plan-copy'
 import { trainingPlanSchema } from './plan-schema'
 import { parsePlanText } from './plan-translation'
+import { withStretching } from './stretching'
 
 export interface ActivePlan {
   plan: TrainingPlan
@@ -33,7 +34,7 @@ export const getActivePlan = cache(async (userId: string): Promise<ActivePlan> =
     if (parsed.success) {
       const planLocale = isLocale(row.locale) ? row.locale : null
       return {
-        plan: parsed.data,
+        plan: withStretching(parsed.data, planLocale ?? locale),
         generated: true,
         createdAt: row.createdAt,
         id: row.id,

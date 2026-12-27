@@ -1,5 +1,6 @@
 // 訓練課表的資料模型。使用者產生過 AI 課表時讀資料庫（見 plan-store.ts），否則使用 mockPlan 範例課表。
 import type { Sport } from './sports'
+import { withStretching } from './stretching'
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type DayKey = (typeof DAY_KEYS)[number]
@@ -81,7 +82,7 @@ export function formatDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-export const mockPlan: TrainingPlan = {
+const samplePlan: TrainingPlan = {
   title: '增肌訓練課表',
   goal: '增加肌肉量、改善 V 型身材與手臂線條',
   currentWeightKg: 70,
@@ -234,3 +235,5 @@ export const mockPlan: TrainingPlan = {
     '深蹲或 Smith 深蹲：重量／次數',
   ],
 }
+
+export const mockPlan = withStretching(samplePlan, 'zh-TW')
