@@ -21,6 +21,7 @@ export default function RegeneratePlan({
   blocked,
   noteMax,
   suggestedNote,
+  suggestedFrom,
 }: {
   facts: RegenerateFact[]
   // 還能產生幾次的說明（管理員為不受限制的說明）
@@ -30,6 +31,7 @@ export default function RegeneratePlan({
   noteMax: number
   // 體態頁教練分析建議的調整，預先填入，可以修改
   suggestedNote: string | null
+  suggestedFrom: 'analysis' | 'report' | null
 }) {
   const { t } = useI18n()
   const tr = t.training.regenerate
@@ -76,7 +78,7 @@ export default function RegeneratePlan({
           <label htmlFor="new-plan-note" className="text-xs font-semibold uppercase tracking-wider">
             {tr.noteLabel}
           </label>
-          {suggestedNote && <p className="mt-2 text-xs leading-relaxed text-muted">{tr.fromAnalysis}</p>}
+          {suggestedNote && <p className="mt-2 text-xs leading-relaxed text-muted">{suggestedFrom === 'report' ? tr.fromReport : tr.fromAnalysis}</p>}
           <textarea
             id="new-plan-note"
             name="note"

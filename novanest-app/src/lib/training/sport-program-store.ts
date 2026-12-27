@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { and, desc, eq, gte } from 'drizzle-orm'
+import { and, between, desc, eq, gte, sql } from 'drizzle-orm'
 import { db } from '@/lib/db/client'
 import { sportLogs, sportPrograms } from '@/lib/db/schema'
 import { isLocale, type Locale } from '@/lib/i18n/config'
@@ -126,6 +126,21 @@ export async function getSportLogs(userId: string, sport: ProgramSport, since: s
       effort: r.effort,
       notes: r.notes,
     }))
+  } catch (e) {
+    if (isMissingTable(e)) return []
+    throw e
+  }
+}
+
+// 一段期間內各專項的練習次數與總分鐘數
+export async function getSportTotals(userId: string, from: string, to: string): Promise<{ sport: ProgramSport; sessions: number; minutes: number }[]> {
+  try {
+    const rows = await db
+      .select({ sport: sportLogs.sport, sessions: sql<number>`count(*)::int`, minutes: sql<number>`sum(${sportLogs.minutes})::int` })
+      .from(sportLogs)
+      .where(and(eq(sportLogs.userId, userId), between(sportLogs.date, from, to)))
+      .groupBy(sportLogs.sport)
+    return rows.flatMap(({ sport, ...r }) => (isProgramSport(sport) ? [{ sport, ...r }] : []))
   } catch (e) {
     if (isMissingTable(e)) return []
     throw e

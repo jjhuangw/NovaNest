@@ -1,6 +1,6 @@
 import type { DayCompletion } from './completion'
 import { musclesByName } from './exercise-muscles'
-import { MUSCLES, type Muscle, type TrainingPlan } from './plan'
+import { MUSCLES, type Exercise, type Muscle, type TrainingPlan } from './plan'
 
 // good：跟上進度；warning：接近；critical：不足；upcoming：本週還沒排到
 export type MuscleStatus = 'good' | 'warning' | 'critical' | 'upcoming'
@@ -21,8 +21,14 @@ export interface MuscleVolume {
 // 當天換成其他動作時依替代動作的名稱判斷肌群；認不出來才用它找回原本動作的肌群
 export type SetCounts = Map<string, { exerciseIndex: number; name: string; sets: number }[]>
 
+// 紀錄裡某個動作練到的肌群：先看課表，再依動作名稱判斷（替代動作），最後看當天課表同一個位置的動作
+export function musclesOf(plan: TrainingPlan, dayExercises: Exercise[], name: string, exerciseIndex: number): Exercise['muscles'] {
+  // 同名動作取最後一個
+  const planned = plan.days.flatMap((d) => d.exercises).findLast((e) => e.name === name)
+  return planned?.muscles ?? musclesByName(name) ?? dayExercises[exerciseIndex]?.muscles ?? {}
+}
+
 export function computeMuscleVolume(plan: TrainingPlan, week: DayCompletion[], setCounts: SetCounts): MuscleVolume[] {
-  const muscleWeights = new Map(plan.days.flatMap((d) => d.exercises.map((e) => [e.name, e.muscles] as const)))
   const totals = new Map(MUSCLES.map((m) => [m, { weekTarget: 0, due: 0, completed: 0 }]))
 
   for (const day of week) {
@@ -36,7 +42,7 @@ export function computeMuscleVolume(plan: TrainingPlan, week: DayCompletion[], s
       }
     }
     for (const { exerciseIndex, name, sets } of setCounts.get(day.date) ?? []) {
-      const muscles = muscleWeights.get(name) ?? musclesByName(name) ?? exercises[exerciseIndex]?.muscles ?? {}
+      const muscles = musclesOf(plan, exercises, name, exerciseIndex)
       for (const [muscle, weight] of Object.entries(muscles) as [Muscle, number][]) {
         totals.get(muscle)!.completed += sets * weight
       }

@@ -13,8 +13,10 @@ import type { Messages } from '@/lib/i18n/messages'
 import { getActivePlan } from '@/lib/training/plan-store'
 import { planText } from '@/lib/training/plan-copy'
 import { getI18n } from '@/lib/i18n/server'
-import { formatDate, formatDateTime, isoDateOf, todayKey } from '@/lib/training/dates'
+import { formatDate, formatDateTime, isoDateOf, todayISO, todayKey } from '@/lib/training/dates'
 import { matchCatalog } from '@/lib/training/exercise-catalog'
+import { reportPlanNote } from '@/lib/training/report-note'
+import { getTrainingReport } from '@/lib/training/report-store'
 import { isTimed } from '@/lib/training/sports'
 import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
 import { stretchesOf } from '@/lib/training/stretching'
@@ -38,7 +40,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
   const selected = isDayKey(day) ? day : today
   const {
     session,
-    data: [{ locale, t }, questionnaire, active, guides, body, limits, planUses, bodyAnalysis],
+    data: [{ locale, t }, questionnaire, active, guides, body, limits, planUses, suggestion],
   } = await loadForUser((userId) =>
     Promise.all([
       getI18n(),
@@ -53,7 +55,15 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
       getAiLimits(),
       getUsageTimes(userId, 'plan'),
       // 從體態頁的教練分析過來時，把建議的調整帶進表單
-      from === 'analysis' ? getBodyAnalysis(userId) : null,
+      // 從訓練報告過來時也一樣
+      from === 'analysis'
+        ? getBodyAnalysis(userId).then((a) => ({ note: a.saved?.analysis.planNote ?? null, source: 'analysis' as const }))
+        : from === 'report'
+          ? Promise.all([getTrainingReport(userId, todayISO()), getI18n()]).then(([r, { t }]) => ({
+              note: r.page ? reportPlanNote(r.page.report, t) : null,
+              source: 'report' as const,
+            }))
+          : null,
     ]),
   )
   const { plan } = active
@@ -316,7 +326,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
         </div>
       </section>
 
-      {regenerate && <RegeneratePlan {...regenerate} noteMax={REVISION_NOTE_MAX} suggestedNote={bodyAnalysis?.saved?.analysis.planNote ?? null} />}
+      {regenerate && <RegeneratePlan {...regenerate} noteMax={REVISION_NOTE_MAX} suggestedNote={suggestion?.note ?? null} suggestedFrom={suggestion?.source ?? null} />}
     </div>
   )
 }

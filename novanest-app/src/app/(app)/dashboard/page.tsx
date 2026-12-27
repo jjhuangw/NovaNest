@@ -15,6 +15,8 @@ import { formatAmount, UNITS } from '@/lib/nutrition/nutrients'
 import { bodyProfileFrom, dayTargets, progressFor, type NutrientProgress } from '@/lib/nutrition/targets'
 import { getBodyData } from '@/lib/user/profile'
 import { activeSportPlans, getSportPrograms, sportsLoggedOn } from '@/lib/training/sport-program-store'
+import { getLatestReportPeriod } from '@/lib/training/report-store'
+import { ReportNotice } from '../training/report/report-seen'
 import { sportDay } from '@/lib/training/sport-programs'
 
 export const instant = false
@@ -28,7 +30,7 @@ export default async function DashboardPage() {
   // 所有查詢一次送出，並同時確認登入狀態
   const {
     session,
-    data: [active, logged, firstLogDate, photoStats, foodTotals, body, { locale, t }, programs, sportsDone],
+    data: [active, logged, firstLogDate, photoStats, foodTotals, body, { locale, t }, programs, sportsDone, reportPeriod],
   } = await loadForUser((userId) =>
     Promise.all([
       getActivePlan(userId),
@@ -40,6 +42,7 @@ export default async function DashboardPage() {
       getI18n(),
       getSportPrograms(userId),
       sportsLoggedOn(userId, todayDate),
+      getLatestReportPeriod(userId, todayDate),
     ]),
   )
   const td = t.dashboard
@@ -89,6 +92,16 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </section>
+
+      {/* 每兩週一份訓練報告，還沒看過最新一期時通知 */}
+      {reportPeriod && (
+        <ReportNotice
+          userId={session.userId}
+          from={reportPeriod.from}
+          title={t.report.notice(`${formatDate(reportPeriod.from)} – ${formatDate(reportPeriod.to)}`)}
+          cta={t.report.noticeCta}
+        />
+      )}
 
       {todaySports.length > 0 && (
         <section aria-label={t.sportPlans.dashboardToday} className="border-b border-line">

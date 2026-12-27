@@ -12,6 +12,21 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.15.0',
+    date: '2026-12-27',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '新增兩週訓練報告：每兩週整理你的訓練天數、達成率、各部位每週組數與動作進步，並依固定規則建議課表要保持或調整。新報告出來時會在首頁通知，也可以從訓練紀錄頁查看',
+        '報告建議調整時，可以把建議直接帶進「產生新的課表」',
+      ],
+      en: [
+        'New two-week training report: training days, completion, weekly sets for each muscle group and strength changes, with a rule-based recommendation to keep or adjust your plan. You’ll see a notice on the home page when a new one is ready, and you can open it from the training log',
+        'When the report suggests a change, you can carry it straight into “Create a new plan”',
+      ],
+    },
+  },
+  {
     version: '1.14.0',
     date: '2026-12-27',
     announce: true,

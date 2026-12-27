@@ -135,6 +135,9 @@ export default async function TrainingLogPage(props: PageProps<'/training/log'>)
         <Link href="/training/trends" className="mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
           {t.trends.link} →
         </Link>
+        <Link href="/training/report" className="ml-6 mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
+          {t.report.link} →
+        </Link>
       </PageHeader>
 
       <div className="mx-auto grid max-w-6xl gap-10 px-6 pb-28 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">

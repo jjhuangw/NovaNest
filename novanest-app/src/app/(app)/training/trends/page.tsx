@@ -43,6 +43,9 @@ export default async function TrendsPage(props: PageProps<'/training/trends'>) {
         <Link href="/training/log" className="mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
           ← {tt.backToLog}
         </Link>
+        <Link href="/training/report" className="ml-6 mt-4 inline-block text-sm font-semibold underline-offset-4 hover:underline">
+          {t.report.link} →
+        </Link>
       </PageHeader>
 
       <div className="mx-auto max-w-6xl px-6 py-10">

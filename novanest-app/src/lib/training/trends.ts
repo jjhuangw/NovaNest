@@ -8,6 +8,7 @@ import { computeCompletion } from './completion'
 import { addDays, dayKeyOf, weekStart } from './dates'
 import { getFirstLogDate, getLoggedDays } from './logs'
 import { getActivePlan } from './plan-store'
+import { estimate1RM } from './report'
 
 export const TREND_WEEKS = [4, 12, 26] as const
 export type TrendWeeks = (typeof TREND_WEEKS)[number]
@@ -36,12 +37,6 @@ export interface ExerciseSession {
 export interface ExerciseTrend {
   name: string
   sessions: ExerciseSession[]
-}
-
-// Epley 公式在 1–12 下最準；次數很高時推估值偏高，所以超過 12 下以 12 計算
-export function estimate1RM(weightKg: number, reps: number) {
-  if (reps <= 1) return weightKg
-  return weightKg * (1 + Math.min(reps, 12) / 30)
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
