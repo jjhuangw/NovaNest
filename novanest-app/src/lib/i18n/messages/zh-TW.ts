@@ -213,6 +213,12 @@ const zhTW = {
       unavailable: '動作說明目前無法使用。',
       aiNote: '說明由 AI 產生，所有使用者共用；動作不確定或感到疼痛時，請先停止並詢問現場教練。',
       imageCredit: '示範圖片：free-exercise-db',
+      stretch: {
+        open: '怎麼伸展',
+        setup: '準備姿勢',
+        force: '哪裡會有感覺',
+        aiNote: '伸展到有點緊、還能自然呼吸就好，不要彈震；感到疼痛或發麻時請停止。',
+      },
     },
     dietTitle: '飲食建議',
     dietAvoid: '避開：',

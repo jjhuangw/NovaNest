@@ -211,6 +211,12 @@ const en: Messages = {
       unavailable: 'Exercise guides aren’t available right now.',
       aiNote: 'Guides are written by AI and shared by all users. If you’re unsure about the movement or feel pain, stop and ask a trainer on site.',
       imageCredit: 'Demo images: free-exercise-db',
+      stretch: {
+        open: 'How to stretch',
+        setup: 'Starting position',
+        force: 'Where to feel it',
+        aiNote: 'Stretch until it feels slightly tight and you can still breathe easily. Don’t bounce, and stop if you feel pain or tingling.',
+      },
     },
     dietTitle: 'Nutrition advice',
     dietAvoid: 'Avoid: ',

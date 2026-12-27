@@ -17,6 +17,7 @@ import { formatDate, formatDateTime, isoDateOf, todayKey } from '@/lib/training/
 import { matchCatalog } from '@/lib/training/exercise-catalog'
 import { isTimed } from '@/lib/training/sports'
 import PageHeader, { HeaderStat, HeaderStats } from '@/components/page-header'
+import { stretchesOf } from '@/lib/training/stretching'
 import { getGuides, guideKey } from '@/lib/training/exercise-guide'
 import { translatePlanAction } from './actions'
 import ExerciseGuide from './exercise-guide'
@@ -179,6 +180,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
                 {current.exercises.map((e, i) => {
                   const guide = guides.get(guideKey(e.name)) ?? null
                   const imageId = guide?.catalogId ?? matchCatalog(e.name)
+                  const stretches = stretchesOf(e, current)
                   return (
                     <li key={e.name} className="py-4">
                       <div className="flex items-start gap-3 sm:gap-4">
@@ -220,6 +222,30 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
                       </div>
                       {/* 說明展開後占滿整列，只和編號對齊縮排 */}
                       <div className="pl-9 sm:pl-10">
+                        {/* 伸展項目：逐一列出動作的示範圖與說明 */}
+                        {stretches.length > 0 && (
+                          <ul className="mt-3 space-y-3 border-l border-line pl-4">
+                            {stretches.map((s) => (
+                              <li key={s.id}>
+                                <div className="flex items-center gap-3">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={`/exercises/${s.id}-1.webp`} alt="" width={60} height={40} loading="lazy" className="h-10 w-[60px] shrink-0 bg-stone object-cover" />
+                                  <span className="min-w-0 text-sm font-semibold">
+                                    {s.name[locale]}
+                                    <span className="block text-xs font-normal text-muted">{s.muscles.map((m) => t.muscles[m]).join(t.setup.listSeparator)}</span>
+                                  </span>
+                                </div>
+                                <ExerciseGuide
+                                  name={s.name[locale]}
+                                  displayName={s.name[locale]}
+                                  catalogId={s.id}
+                                  initialGuide={{ sections: s.guide[locale], catalogId: s.id }}
+                                  stretch
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                         {/* 瑜珈、滑板等其他運動不需要動作教學 */}
                         {!e.sport && <ExerciseGuide name={e.name} displayName={text.exercise(e.name)} catalogId={imageId} initialGuide={guide} />}
                         {!e.sport && (

@@ -62,6 +62,12 @@ export const TRAINER_SYSTEM_PROMPT = `你是 NovaNest 的私人教練。你具�
   6. 有氧放在整次訓練的最後，或排在不練重量的日子，避免先消耗體力。
   7. 伸展排在每個訓練日的最後一項：name 寫「訓練後伸展」，sets 為 1，reps 寫「10 分鐘」（時間短時 5 分鐘），
      sport 填 stretching，muscles 留空，cue 寫針對當天練到的肌群的 2–4 個靜態伸展與停留秒數（各 20–30 秒）。
+     伸展動作只從下面挑，名稱照寫（英文課表用括號內的名稱），App 會附上示範圖與說明：
+     站姿擴胸伸展（Standing chest opener）、嬰兒式（Child’s pose）、貓式拱背伸展（Cat stretch）、
+     扶牆背闊肌伸展（Wall lat stretch）、橫臂肩部伸展（Cross-body shoulder stretch）、過頭三頭伸展（Overhead triceps stretch）、
+     雙手後握二頭伸展（Hands-behind-back biceps stretch）、側躺大腿前側伸展（Side-lying quad stretch）、跪姿髖屈肌伸展（Kneeling hip flexor stretch）、
+     坐姿腿後側伸展（Seated hamstring stretch）、仰躺腿後側伸展（Lying hamstring stretch）、仰躺臀部伸展（Lying figure-four glute stretch）、
+     推牆小腿伸展（Wall calf stretch）、站姿側彎伸展（Standing side bend stretch）。
      時間算在每次訓練時間內。休息日與只有瑜珈、皮拉提斯的日子不用排。
   全身訓練日上下半身的大動作交替排列（例如深蹲 → 臥推 → 羅馬尼亞硬舉 → 划船），讓每個大動作都在體力好的時候做。
   例外：理想體態要加強的部位（例如肩膀側束、臀部）可以提前到當天主要複合動作之後，但不要排在高技術的大重量動作之前。

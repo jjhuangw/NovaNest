@@ -12,6 +12,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.14.0',
+    date: '2026-12-27',
+    announce: true,
+    items: {
+      'zh-TW': ['課表上的「訓練後伸展」現在會列出每個伸展動作的示範圖與說明：準備姿勢、動作步驟、哪裡會有感覺，以及常見錯誤'],
+      en: ['Post-workout stretching in your plan now shows demo photos and a guide for each stretch: starting position, steps, where to feel it and common mistakes'],
+    },
+  },
+  {
     version: '1.13.0',
     date: '2026-12-27',
     announce: true,

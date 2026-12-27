@@ -8,21 +8,24 @@ import { exerciseGuideAction } from './actions'
 const SECTIONS = ['setup', 'steps', 'force', 'mistakes'] as const satisfies readonly (keyof GuideSections)[]
 
 // 課表上每個動作的「怎麼做・怎麼發力」：起始與結束的示範圖，以及 AI 產生的器材設定、步驟、發力與常見錯誤。
-// 還沒有人產生過說明時，第一次打開才會呼叫 AI。
+// 還沒有人產生過說明時，第一次打開才會呼叫 AI。伸展動作（stretch）的說明是內建的，不呼叫 AI。
 export default function ExerciseGuide({
   name,
   displayName,
   catalogId,
   initialGuide,
+  stretch = false,
 }: {
   // 課表上的原始名稱（用來找說明），以及目前語系顯示的名稱
   name: string
   displayName: string
   catalogId: string | null
   initialGuide: Guide | null
+  stretch?: boolean
 }) {
   const { t } = useI18n()
-  const tg = t.training.guide
+  const base = t.training.guide
+  const tg = stretch ? { ...base, ...base.stretch } : base
   const panelId = useId()
   const [open, setOpen] = useState(false)
   const [guide, setGuide] = useState(initialGuide)
