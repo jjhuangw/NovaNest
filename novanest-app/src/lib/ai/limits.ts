@@ -83,7 +83,8 @@ export function defaultAiLimits(): AiLimits {
       free: {
         food_image: { count: 3, period: 'day' },
         food_name: { count: 10, period: 'day' },
-        plan: { count: 1, period: 'month' },
+        // 重量訓練與四位專屬教練共用，每種課表可以各產生一次
+        plan: { count: 5, period: 'month' },
         plan_translate: { count: 2, period: 'month' },
         exercise_guide: { count: 20, period: 'day' },
         exercise_swap: { count: 5, period: 'day' },
