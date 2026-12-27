@@ -1,11 +1,11 @@
-// 專項課表：跑步、滑板各有自己的教練、問卷與課表，和重量訓練課表分開（見 sport-coach-prompts.ts）。
+// 專項課表：跑步、滑板、瑜珈各有自己的教練、問卷與課表，和重量訓練課表分開（見 sport-coach-prompts.ts）。
 // 這裡是不需要資料庫的部分：選項、問卷與課表的驗證格式、熱量估算，頁面與伺服器共用。
 import { z } from 'zod'
 import { DAY_KEYS, type DayKey } from './plan'
 import { INJURIES } from './questionnaire'
 import { SPORT_MET } from './sports'
 
-export const PROGRAM_SPORTS = ['running', 'skateboarding'] as const
+export const PROGRAM_SPORTS = ['running', 'skateboarding', 'yoga'] as const
 export type ProgramSport = (typeof PROGRAM_SPORTS)[number]
 
 export function isProgramSport(value: unknown): value is ProgramSport {
@@ -24,6 +24,14 @@ export const SKATE_GOALS = ['tricks', 'cruise'] as const
 export const SKATE_LEVELS = ['never', 'basics', 'ollie', 'intermediate'] as const
 export const SKATE_TERRAIN = ['flat', 'street', 'park', 'bowl', 'commute'] as const
 export const SKATE_GEAR = ['helmet', 'wrist', 'knee', 'elbow'] as const
+
+// 瑜珈
+export const YOGA_GOALS = ['flexibility', 'strength', 'relax', 'recovery'] as const
+export const YOGA_LEVELS = ['never', 'beginner', 'regular', 'experienced'] as const
+export const YOGA_FOCUS = ['hips', 'hamstrings', 'back', 'shoulders', 'core', 'balance'] as const
+export const YOGA_PROPS = ['mat', 'block', 'strap', 'bolster', 'chair'] as const
+// 需要避開某些體位法的狀況
+export const YOGA_CONDITIONS = ['pregnancy', 'blood_pressure', 'glaucoma', 'osteoporosis'] as const
 
 const shortText = (max: number) =>
   z
@@ -67,12 +75,25 @@ export const skateAnswersSchema = z.object({
   ...common,
 })
 
-export const sportAnswersSchema = z.discriminatedUnion('sport', [runningAnswersSchema, skateAnswersSchema])
+export const yogaAnswersSchema = z.object({
+  sport: z.literal('yoga'),
+  goal: z.enum(YOGA_GOALS),
+  // 想學的體位法
+  targetPoses: shortText(200),
+  level: z.enum(YOGA_LEVELS),
+  focus: z.array(z.enum(YOGA_FOCUS)).max(YOGA_FOCUS.length),
+  props: z.array(z.enum(YOGA_PROPS)).max(YOGA_PROPS.length),
+  conditions: z.array(z.enum(YOGA_CONDITIONS)).max(YOGA_CONDITIONS.length),
+  ...common,
+})
+
+export const sportAnswersSchema = z.discriminatedUnion('sport', [runningAnswersSchema, skateAnswersSchema, yogaAnswersSchema])
 export type RunningAnswers = z.infer<typeof runningAnswersSchema>
 export type SkateAnswers = z.infer<typeof skateAnswersSchema>
+export type YogaAnswers = z.infer<typeof yogaAnswersSchema>
 export type SportAnswers = z.infer<typeof sportAnswersSchema>
 
-export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: SkateAnswers } = {
+export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: SkateAnswers; yoga: YogaAnswers } = {
   running: {
     sport: 'running',
     goal: 'base',
@@ -101,6 +122,20 @@ export const DEFAULT_SPORT_ANSWERS: { running: RunningAnswers; skateboarding: Sk
     injuries: [],
     note: null,
   },
+  yoga: {
+    sport: 'yoga',
+    goal: 'flexibility',
+    targetPoses: null,
+    level: 'beginner',
+    focus: [],
+    props: ['mat'],
+    conditions: [],
+    days: [],
+    sessionsPerWeek: 2,
+    sessionMinutes: 30,
+    injuries: [],
+    note: null,
+  },
 }
 
 // 課表上每一次練習的類型：easy 輕鬆、moderate 中等、hard 高強度（間歇、節奏跑）、long 長距離、skill 技巧練習
@@ -114,10 +149,10 @@ const sessionSchema = z.object({
   name: text(60),
   intensity: z.enum(INTENSITIES),
   minutes: z.number().int().min(5).max(300),
-  // 跑步才有；滑板與只看時間的練習沒有
+  // 跑步才有；滑板、瑜珈與只看時間的練習沒有
   distanceKm: z.number().min(0.5).max(60).optional(),
   // 怎麼練：熱身、主課表、配速或招式步驟、收操
-  details: list(8),
+  details: list(8, 600),
   // 動作要點與常見錯誤（「錯誤 → 修正」）。1.11.0 產生的課表沒有，重新產生後才有
   keyPoints: list(4, 160).optional(),
   mistakes: list(3, 160).optional(),
@@ -187,7 +222,10 @@ export function runningMet(minutes: number, distanceKm: number | null): number {
   return met
 }
 
-// 一次練習消耗的熱量（含這段時間的基礎代謝）。滑板一般 5.0；覺得很累（強度 4–5）時用激烈的 6.0
+// 覺得很累（強度 4–5）時用的代謝當量：滑板激烈 6.0；瑜珈一般（哈達）2.5，力量瑜珈 4.0（Compendium 2011）
+const HARD_MET: Record<Exclude<ProgramSport, 'running'>, number> = { skateboarding: 6.0, yoga: 4.0 }
+
+// 一次練習消耗的熱量（含這段時間的基礎代謝）
 export function sportSessionCalories(input: {
   sport: ProgramSport
   minutes: number
@@ -200,8 +238,8 @@ export function sportSessionCalories(input: {
     input.sport === 'running'
       ? runningMet(input.minutes, input.distanceKm)
       : input.effort !== null && input.effort >= 4
-        ? 6.0
-        : SPORT_MET.skateboarding
+        ? HARD_MET[input.sport]
+        : SPORT_MET[input.sport]
   return Math.round(met * input.weightKg * (input.minutes / 60))
 }
 

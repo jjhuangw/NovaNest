@@ -56,3 +56,11 @@ export function isSport(value: unknown): value is Sport {
 export function isTimed(exercise: { reps: string; sport?: Sport } | undefined): boolean {
   return Boolean(exercise && (exercise.sport || /分鐘|min/i.test(exercise.reps)))
 }
+
+// 運動頁的分類（每種運動剛好屬於一類）
+export const SPORT_CATEGORIES = {
+  endurance: ['running', 'cycling', 'swimming', 'hiking', 'dance'],
+  mindBody: ['yoga', 'pilates'],
+  ball: ['basketball', 'badminton', 'tennis', 'table_tennis', 'volleyball', 'soccer'],
+  skill: ['skateboarding', 'climbing', 'boxing'],
+} as const satisfies Record<string, readonly (typeof SPORTS)[number][]>

@@ -7,7 +7,7 @@ import { getMessages } from '@/lib/i18n/messages'
 import { recordAiUsage } from '@/lib/ai/usage'
 import type { Gender } from '@/lib/user/body'
 import { DAY_KEYS, type TrainingPlan } from './plan'
-import { RUNNING_COACH_PROMPT, SKATE_COACH_PROMPT } from './sport-coach-prompts'
+import { RUNNING_COACH_PROMPT, SKATE_COACH_PROMPT, YOGA_COACH_PROMPT } from './sport-coach-prompts'
 import {
   INTENSITIES,
   sportPlanSchema,
@@ -17,11 +17,12 @@ import {
   type SkateAnswers,
   type SportAnswers,
   type SportPlan,
+  type YogaAnswers,
 } from './sport-programs'
 
 export const SPORT_PLAN_MODEL = 'claude-sonnet-5-5'
 
-const PROMPTS: Record<ProgramSport, string> = { running: RUNNING_COACH_PROMPT, skateboarding: SKATE_COACH_PROMPT }
+const PROMPTS: Record<ProgramSport, string> = { running: RUNNING_COACH_PROMPT, skateboarding: SKATE_COACH_PROMPT, yoga: YOGA_COACH_PROMPT }
 
 // 模型輸出的格式。數值範圍不放在這裡（結構化輸出不支援），回來後再以 sportPlanSchema 驗證。
 // intensity 用字串：模型寫了清單外的值時改成預設值，不讓整份課表失敗
@@ -77,7 +78,7 @@ export function describeAthlete(answers: SportAnswers, profile: SportProfile, st
     `- 性別：${profile.gender === 'male' ? '男' : profile.gender === 'female' ? '女' : '未提供'}；年齡：${profile.age ?? '未提供'}；身高：${
       profile.heightCm === null ? '未提供' : `${profile.heightCm} cm`
     }；體重：${profile.weightKg === null ? '未提供' : `${profile.weightKg} kg`}`,
-    ...(answers.sport === 'running' ? describeRunning(answers) : describeSkate(answers)),
+    ...(answers.sport === 'running' ? describeRunning(answers) : answers.sport === 'yoga' ? describeYoga(answers) : describeSkate(answers)),
     `- 每週想練：${answers.sessionsPerWeek} 次，每次約 ${answers.sessionMinutes} 分鐘；可以練的日子：${days}`,
     `- 傷病：${injuries}`,
     `- 補充說明：${answers.note ?? '沒有'}`,
@@ -112,6 +113,19 @@ function describeSkate(a: SkateAnswers): string[] {
     `- 滑板程度：${tp.skateLevels[a.level].label}（${tp.skateLevels[a.level].desc}）`,
     `- 練習場地：${a.terrain.length ? join(a.terrain.map((x) => tp.terrain[x])) : '未指定'}`,
     `- 有的護具：${a.gear.length ? join(a.gear.map((x) => tp.gear[x])) : '沒有'}`,
+  ]
+}
+
+function describeYoga(a: YogaAnswers): string[] {
+  const tp = getMessages('zh-TW').sportPlans
+  const join = (items: string[]) => items.join('、')
+  return [
+    `- 目標：${tp.yogaGoals[a.goal].label}（${a.goal}：${tp.yogaGoals[a.goal].desc}）`,
+    `- 瑜珈程度：${tp.yogaLevels[a.level].label}（${a.level}：${tp.yogaLevels[a.level].desc}）`,
+    `- 想加強的部位：${a.focus.length ? join(a.focus.map((x) => tp.yogaFocus[x])) : '未指定'}`,
+    `- 想學的體位法：${a.targetPoses ?? '沒有'}`,
+    `- 有的輔具：${a.props.length ? join(a.props.map((x) => tp.yogaProps[x])) : '沒有'}`,
+    `- 需要避開某些姿勢的狀況：${a.conditions.length ? join(a.conditions.map((x) => tp.yogaConditions[x])) : '沒有'}`,
   ]
 }
 
@@ -213,7 +227,7 @@ export function toSportPlan(sport: ProgramSport, raw: ParsedOutput | null, stopR
     return { ok: false, reason: 'failed' }
   }
   // 文字清單去掉空白並限制數量、數值夾在允許範圍內，避免一個欄位就讓整份課表失敗
-  const clean = (items: string[], max: number) => items.map((s) => s.trim()).filter(Boolean).slice(0, max)
+  const clean = (items: string[], max: number, length = 300) => items.map((s) => s.trim().slice(0, length).trim()).filter(Boolean).slice(0, max)
   const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
   const fallbackIntensity: Intensity = sport === 'skateboarding' ? 'skill' : 'easy'
   // 每個星期只保留第一筆，缺的日子補成休息
@@ -231,21 +245,21 @@ export function toSportPlan(sport: ProgramSport, raw: ParsedOutput | null, stopR
       if (!d) return { day, title: '—', sessions: [], notes: [] }
       return {
         day,
-        title: d.title,
+        title: d.title.trim().slice(0, 40),
         notes: clean(d.notes, 4),
         sessions: d.sessions.slice(0, 2).map((s) => ({
-          name: s.name,
+          name: s.name.trim().slice(0, 60),
           intensity: isIntensity(s.intensity) ? s.intensity : fallbackIntensity,
           minutes: clamp(s.minutes, 5, 300),
           ...(sport === 'running' && s.distanceKm >= 0.5 ? { distanceKm: Math.round(Math.min(s.distanceKm, 60) * 10) / 10 } : {}),
-          details: clean(s.details, 8),
-          ...optionalList('keyPoints', clean(s.keyPoints ?? [], 4)),
-          ...optionalList('mistakes', clean(s.mistakes ?? [], 3)),
+          details: clean(s.details, 8, 600),
+          ...optionalList('keyPoints', clean(s.keyPoints ?? [], 4, 160)),
+          ...optionalList('mistakes', clean(s.mistakes ?? [], 3, 160)),
         })),
       }
     }),
     guidelines: raw.guidelines.slice(0, 6).map((g) => ({ ...g, items: clean(g.items, 6) })).filter((g) => g.items.length > 0),
-    milestones: clean(raw.milestones, 8),
+    milestones: clean(raw.milestones, 8, 200),
     safetyNotes: clean(raw.safetyNotes, 6),
   }
   const parsed = sportPlanSchema.safeParse(candidate)

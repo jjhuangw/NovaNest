@@ -12,6 +12,23 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '1.16.0',
+    date: '2026-12-27',
+    announce: true,
+    items: {
+      'zh-TW': [
+        '新增瑜珈教練：依柔軟度、力量、放鬆或運動恢復的目標排出幾週的課表，寫清楚每個姿勢的停留時間、對位要點與常見錯誤',
+        '「專項課表」改為「運動」頁，課表頁上方可以在重訓與運動之間切換。你的運動、專屬教練，以及可以加進每週課表的運動都在同一頁',
+        '想在每週課表加入或移除運動，直接在運動頁選擇就可以，不用重填問卷；產生新課表後生效',
+      ],
+      en: [
+        'New yoga coach: a multi-week plan for flexibility, strength, relaxation or recovery, with hold times, alignment points and common mistakes',
+        'Sport plans is now the Sports page. Switch between Strength and Sports at the top of your plan to see your sports, dedicated coaches and sports you can add to your week',
+        'Add or remove sports in your weekly plan right from the Sports page, without redoing the questionnaire. Changes take effect when you create a new plan',
+      ],
+    },
+  },
+  {
     version: '1.15.0',
     date: '2026-12-27',
     announce: true,

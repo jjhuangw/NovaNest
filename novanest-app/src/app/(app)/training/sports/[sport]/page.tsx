@@ -22,6 +22,7 @@ import {
   sportSessionCalories,
   type ProgramSport,
   type SportPlan,
+  type SportAnswers,
   type SportSession,
 } from '@/lib/training/sport-programs'
 import { getBodyData } from '@/lib/user/profile'
@@ -119,7 +120,7 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
             label={tp.goalStat}
             value={
               <span className="text-base sm:text-xl">
-                {program.answers.sport === 'running' ? tp.runGoals[program.answers.goal].label : tp.skateGoals[program.answers.goal].label}
+                {goalLabel(program.answers, t)}
               </span>
             }
           />
@@ -204,7 +205,8 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
           ) : (
             <ol className="mt-6 space-y-4">
               {current.sessions.map((s) => {
-                const interval = findInterval([...s.details, s.name])
+                // 瑜珈的停留與休息時間不是快慢間歇
+                const interval = sport === 'yoga' ? null : findInterval([...s.details, s.name])
                 return (
                 <li key={s.name} className="border border-line p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -287,6 +289,13 @@ export default async function SportProgramPage(props: PageProps<'/training/sport
       </section>
     </div>
   )
+}
+
+function goalLabel(answers: SportAnswers, t: Messages): string {
+  const tp = t.sportPlans
+  if (answers.sport === 'running') return tp.runGoals[answers.goal].label
+  if (answers.sport === 'yoga') return tp.yogaGoals[answers.goal].label
+  return tp.skateGoals[answers.goal].label
 }
 
 function PlanDetails({ plan, t }: { plan: SportPlan; t: Messages }) {

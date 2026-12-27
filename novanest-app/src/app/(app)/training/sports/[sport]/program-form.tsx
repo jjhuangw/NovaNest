@@ -17,6 +17,12 @@ import {
   type RunningAnswers,
   type SkateAnswers,
   type SportAnswers,
+  type YogaAnswers,
+  YOGA_CONDITIONS,
+  YOGA_FOCUS,
+  YOGA_GOALS,
+  YOGA_LEVELS,
+  YOGA_PROPS,
 } from '@/lib/training/sport-programs'
 import { saveSportAnswersAction } from './actions'
 
@@ -49,7 +55,7 @@ export default function ProgramForm({ initial, cancelHref }: { initial: SportAns
   const [answers, setAnswers] = useState<SportAnswers>(initial)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const set = (patch: Partial<RunningAnswers> | Partial<SkateAnswers>) => setAnswers((a) => ({ ...a, ...patch }) as SportAnswers)
+  const set = (patch: Partial<RunningAnswers> | Partial<SkateAnswers> | Partial<YogaAnswers>) => setAnswers((a) => ({ ...a, ...patch }) as SportAnswers)
 
   const submit = () => {
     setError(null)
@@ -68,7 +74,9 @@ export default function ProgramForm({ initial, cancelHref }: { initial: SportAns
       className="space-y-10"
     >
       <fieldset disabled={pending} className="space-y-10">
-        {answers.sport === 'running' ? <RunningFields answers={answers} set={set} /> : <SkateFields answers={answers} set={set} />}
+        {answers.sport === 'running' && <RunningFields answers={answers} set={set} />}
+        {answers.sport === 'skateboarding' && <SkateFields answers={answers} set={set} />}
+        {answers.sport === 'yoga' && <YogaFields answers={answers} set={set} />}
 
         <Group label={tp.sessionsPerWeek}>
           {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -250,6 +258,61 @@ function SkateFields({ answers, set }: { answers: SkateAnswers; set: (p: Partial
         {SKATE_GEAR.map((x) => (
           <button key={x} type="button" aria-pressed={answers.gear.includes(x)} onClick={() => set({ gear: toggle(answers.gear, x) })} className={chipClass(answers.gear.includes(x))}>
             {tp.gear[x]}
+          </button>
+        ))}
+      </Group>
+    </>
+  )
+}
+
+function YogaFields({ answers, set }: { answers: YogaAnswers; set: (p: Partial<YogaAnswers>) => void }) {
+  const { t } = useI18n()
+  const tp = t.sportPlans
+  return (
+    <>
+      <Group label={tp.goal} cards>
+        {YOGA_GOALS.map((g) => (
+          <button key={g} type="button" aria-pressed={answers.goal === g} onClick={() => set({ goal: g })} className={cardClass(answers.goal === g)}>
+            <span className="text-sm font-bold">{tp.yogaGoals[g].label}</span>
+            <span className="mt-1 text-xs text-muted">{tp.yogaGoals[g].desc}</span>
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.level} cards>
+        {YOGA_LEVELS.map((l) => (
+          <button key={l} type="button" aria-pressed={answers.level === l} onClick={() => set({ level: l })} className={cardClass(answers.level === l)}>
+            <span className="text-sm font-bold">{tp.yogaLevels[l].label}</span>
+            <span className="mt-1 text-xs text-muted">{tp.yogaLevels[l].desc}</span>
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.yogaFocusLabel} hint={t.setup.multiHint}>
+        {YOGA_FOCUS.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.focus.includes(x)} onClick={() => set({ focus: toggle(answers.focus, x) })} className={chipClass(answers.focus.includes(x))}>
+            {tp.yogaFocus[x]}
+          </button>
+        ))}
+      </Group>
+
+      <label className="block">
+        <span className={fieldLabel}>{tp.targetPoses}</span>
+        <input type="text" maxLength={200} value={answers.targetPoses ?? ''} placeholder={tp.targetPosesPlaceholder} onChange={(e) => set({ targetPoses: e.target.value || null })} className={inputClass} />
+      </label>
+
+      <Group label={tp.yogaPropsLabel} hint={t.setup.multiHint}>
+        {YOGA_PROPS.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.props.includes(x)} onClick={() => set({ props: toggle(answers.props, x) })} className={chipClass(answers.props.includes(x))}>
+            {tp.yogaProps[x]}
+          </button>
+        ))}
+      </Group>
+
+      <Group label={tp.yogaConditionsLabel} hint={tp.yogaConditionsHint}>
+        {YOGA_CONDITIONS.map((x) => (
+          <button key={x} type="button" aria-pressed={answers.conditions.includes(x)} onClick={() => set({ conditions: toggle(answers.conditions, x) })} className={chipClass(answers.conditions.includes(x))}>
+            {tp.yogaConditions[x]}
           </button>
         ))}
       </Group>

@@ -26,6 +26,7 @@ import ExerciseGuide from './exercise-guide'
 import PlanSync from './plan-sync'
 import RegeneratePlan, { type RegenerateFact } from './regenerate-plan'
 import SwapField from './swap-field'
+import TrainingTabs from './training-tabs'
 import TranslateButton from './translate-button'
 
 export const instant = false
@@ -85,6 +86,7 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
   return (
     <div>
       <PlanSync planId={active.id} />
+      <TrainingTabs current="strength" t={t} />
       <PageHeader eyebrow="Training plan" title={text.title} intro={text.goal}>
         <HeaderStats>
           <HeaderStat label={t.training.weightGoal} value={<span className="text-base sm:text-xl">{`${plan.currentWeightKg} → ${plan.targetWeightKg} kg`}</span>} />
@@ -93,10 +95,6 @@ export default async function TrainingPage(props: PageProps<'/training'>) {
         </HeaderStats>
         <p className="mt-4 text-xs text-muted">
           {active.createdAt ? t.training.generatedOn(formatDate(isoDateOf(active.createdAt))) : t.training.sampleNotice}
-          {' · '}
-          <Link href="/training/sports" className="font-semibold text-foreground underline underline-offset-4">
-            {t.sportPlans.hubLink}
-          </Link>
           {regenerate && (
             <>
               {' · '}
